@@ -1,33 +1,35 @@
-# Vorlage: Add-on fürs MC-Handy
+# Template: phone addon
 
-Ein kleines Add-on mit einer **Notizen-App** fürs MC-Handy (Minecraft 1.21.1, NeoForge). Zum Kopieren und Umbauen.
+A small addon with a **notes app** for the phone (Minecraft 1.21.1, NeoForge). Copy it and change whatever you like.
 
-## Loslegen
+## Getting started
 
-1. Das Handy bereitstellen, eine der beiden Möglichkeiten:
-   - im Handy-Projekt `gradlew publishToMavenLocal` ausführen, oder
-   - `mchandy-<version>.jar` in den Ordner `libs/` legen.
-2. `gradlew runClient` startet ein Testspiel. Handy aus dem Kreativ-Inventar (Werkzeuge) nehmen, `P` drücken, „Notizen“ antippen.
-3. Im Spiel `/notizen ping` eingeben: Das Handy bekommt eine Mitteilung vom Server.
-4. `gradlew build` baut `build/libs/handynotizen-1.0.0.jar`.
+1. Make the phone mod available, in one of two ways:
+   - run `gradlew publishToMavenLocal` in the phone project, or
+   - put `mchandy-<version>.jar` into the `libs/` folder.
+2. `gradlew runClient` starts a test game. Take the phone from the creative inventory (tools), press `P` and tap "Notes".
+3. Type `/notizen ping` in the game: the phone gets a notification from the server.
+4. `gradlew build` creates `build/libs/handynotizen-1.0.0.jar`.
 
-## Die Dateien
+## The files
 
-| Datei | Inhalt |
+The names are German: "Notizen" means notes, "Handy" means phone.
+
+| File | Content |
 | --- | --- |
-| `client/NotizenClient.java` | meldet die App beim Handy an (Name, Symbol, Seite) und einen Schalter in den Einstellungen |
-| `client/NotizenApp.java` | die Seite der App: Liste, Textfeld, Speichern mit `PhoneStorage` |
-| `HandyNotizen.java` | Hauptklasse und der Befehl `/notizen ping` (Mitteilung vom Server) |
-| `assets/handynotizen/lang/*.json` | Texte auf Deutsch und Englisch |
-| `gradle.properties` | Name, ID und Version des Add-ons |
+| `client/NotizenClient.java` | registers the app (name, icon, page) and a switch in the settings |
+| `client/NotizenApp.java` | the page of the app: list, text field, saving with `PhoneStorage` |
+| `HandyNotizen.java` | main class and the command `/notizen ping` (notification from the server) |
+| `assets/handynotizen/lang/*.json` | texts in English and German |
+| `gradle.properties` | name, ID and version of the addon |
 
-## Eigenes Add-on daraus machen
+## Make it your own
 
-1. In `gradle.properties` `mod_id`, `mod_name` und `mod_group_id` ändern.
-2. Den Java-Paketnamen (`com.example.handynotizen`), `MOD_ID` in der Hauptklasse und den Ordner
-   `assets/handynotizen` passend umbenennen.
-3. `NotizenApp` umbauen oder eine neue Klasse von `PhoneAppScreen` ableiten.
+1. Change `mod_id`, `mod_name` and `mod_group_id` in `gradle.properties`.
+2. Rename the Java package (`com.example.handynotizen`), `MOD_ID` in the main class and the folder
+   `assets/handynotizen` to match.
+3. Change `NotizenApp` or write a new class that extends `PhoneAppScreen`.
 
-Alle Möglichkeiten der Schnittstelle stehen in `ADDONS.md` im Handy-Projekt.
+Everything the API can do is described in [ADDONS.md](../ADDONS.md).
 
-Zum Spielen kommen beide Dateien in den `mods`-Ordner: das Handy und das Add-on.
+To play you need both files in the `mods` folder: the phone and the addon.

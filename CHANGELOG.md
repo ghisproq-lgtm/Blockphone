@@ -1,30 +1,23 @@
-# Änderungen
+# Changelog
 
-Neueste zuerst. Bei jedem Commit mit Änderungen geht die Version hoch.
-„Netzwerk“ ist die Nummer aus `ModNetwork`: Server und Spieler brauchen dieselbe.
+Newest first. The server and all players need the same version.
 
-## 0.3.3 (15.12.2026, Netzwerk 8)
-- Die Mod heißt vorläufig **Ghis Phone**. Die interne ID bleibt `mchandy`, Welten und Einstellungen passen weiter.
+## 0.3.4
+- The key settings now show the new name too.
 
-## 0.3.2 (15.12.2026, Netzwerk 8)
-- Nur Projekt: Export für GitHub repariert. Am Spiel ändert sich nichts.
+## 0.3.3
+- The mod is now called **Ghis Phone**. The internal ID is still `mchandy`, so worlds and settings keep working.
 
-## 0.3.1 (15.12.2026, Netzwerk 8)
-- Nur Entwicklung: Testlauf `runClientTestHand` zeigt das Handy von außen in der Hand. Am Spiel ändert sich nichts.
+## 0.3.0
+- **Blockfeed**, a new app: post photos with a caption, likes, comments and profiles, shared by everyone on the server.
+- You get a notification when someone likes or comments on your photo.
+- Server setting `blockfeed = false` turns the app off for everyone.
+- Players who are offline now show their real skin instead of Steve or a grey square.
 
-## 0.3.0 (15.12.2026, Netzwerk 8)
-- **Blockfeed**, neue Grund-App: Fotos vom Handy mit Text posten, Herzen, Kommentare, Profile. Alle auf dem Server sehen dieselben Beiträge.
-- Mitteilung, wenn jemand dein Foto mag oder kommentiert.
-- Server-Einstellung `blockfeed = false` schaltet die App für alle ab.
-- **Köpfe** von Spielern, die offline sind, zeigen jetzt ihren echten Skin (Blockfeed, Radar, Maps, Spiele, Nachrichten) statt Steve oder einer grauen Fläche.
+## 0.2.0
+- **Addons**: your own switches in the settings app (`PhoneAppSettings`), simple saving for all worlds or per world (`PhoneStorage`), new helpers `PhoneUi.toggle`, `snap` and `snapScale`.
+- **Addons**: if an addon does not fit the phone version, only its app closes instead of the whole game.
+- **Radar**: location sharing now uses real time instead of game time.
 
-## 0.2.0 (14.12.2026, Netzwerk 7)
-- **Add-ons**: eigene Schalter in der Einstellungen-App (`PhoneAppSettings`), einfaches Speichern für alle Welten oder pro Welt (`PhoneStorage`), neue Helfer `PhoneUi.toggle`, `snap`, `snapScale`.
-- **Add-ons**: Passt ein Add-on nicht zur Handy-Version, geht nur seine App zu statt das ganze Spiel.
-- **Radar**: Standort teilen läuft nach echter Zeit statt Spielzeit. Laufendes Teilen aus alten Welten wird umgerechnet.
-- Einstellungen-App scrollt genau bis zum Ende.
-- Drei verbundene Testfenster zum Ausprobieren (`runPlay1` bis `runPlay3`).
-- Dokumentation neu geordnet und ausgebaut.
-
-## 0.1.0 (bis 14.12.2026, Netzwerk 1 bis 6)
-- Alles davor: Anrufe, Gruppenanrufe, Nachrichten, Kamera, Fotos, Maps, Radar, Stativ, Spiele, Locator Bar, Add-on-Schnittstelle.
+## 0.1.0
+- First version: calls, group calls, messages, camera, photos, maps, radar, tripod, games, locator bar and the addon API.

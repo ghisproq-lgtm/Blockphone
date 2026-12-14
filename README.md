@@ -47,10 +47,10 @@ Get-FileHash mchandy-<version>.jar
 
 ## For developers
 
-- Make your own app: [ADDONS.md](ADDONS.md) and [addon-template](addon-template) (German)
+- Make your own app: [ADDONS.md](ADDONS.md) and [addon-template](addon-template)
 - How it works inside: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) (German)
 - Build it yourself: `gradlew build` (Java 21), the result is in `build/libs/`
-- Changes: [CHANGELOG.md](CHANGELOG.md) (German)
+- Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
