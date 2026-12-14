@@ -1,0 +1,8 @@
+{
+  "app.handynotizen.notizen": "Notes",
+  "app.handynotizen.title": "Notes (%s)",
+  "app.handynotizen.hint": "New note ...",
+  "app.handynotizen.empty": "No notes yet. Type something below and press Enter.",
+  "settings.handynotizen.neue_oben": "New notes on top",
+  "settings.handynotizen.neue_oben_hint": "Off: new notes are added at the bottom."
+}

@@ -1,0 +1,8 @@
+{
+  "app.handynotizen.notizen": "Notizen",
+  "app.handynotizen.title": "Notizen (%s)",
+  "app.handynotizen.hint": "Neue Notiz ...",
+  "app.handynotizen.empty": "Noch keine Notizen. Unten etwas eintippen und Enter drücken.",
+  "settings.handynotizen.neue_oben": "Neue Notizen oben",
+  "settings.handynotizen.neue_oben_hint": "Aus: Neue Notizen kommen unten an die Liste."
+}

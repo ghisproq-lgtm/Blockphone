@@ -1,0 +1,18 @@
+MC-Handy
+Copyright (c) 2026 ghisproq-lgtm. All rights reserved.
+
+The source code is published so that everyone can read it, check it and build it
+for their own use.
+
+You may:
+- use the mod in single player, on servers and in videos or streams,
+- build the mod from this source code for your own use,
+- write add-ons that use the public API (package dev.mchandy.api),
+- copy and change everything in the folder "addon-template" for your own add-ons.
+
+Without written permission you may not:
+- upload or redistribute the mod or changed versions of it,
+- use parts of the source code, textures or models in other projects.
+
+The mod is provided "as is", without warranty of any kind. The author is not
+liable for any damage resulting from its use.
