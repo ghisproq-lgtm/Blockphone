@@ -4,11 +4,15 @@ A smartphone for Minecraft **1.21.1** (NeoForge): live video calls, messages, ca
 
 **[Deutsch weiter unten](#deutsch)**
 
-![A video call on the phone in your hand](docs/images/call_in_hand.png)
+<p align="center">
+  <img src="docs/images/call_in_hand.png" alt="A video call on the phone in your hand" width="400">
+</p>
 
-| Video call | Group call | Maps |
-| --- | --- | --- |
-| ![Video call](docs/images/video_call.png) | ![Group call](docs/images/group_call.png) | ![Maps](docs/images/maps.png) |
+<p align="center">
+  <img src="docs/images/video_call.png" alt="Video call" width="200">
+  <img src="docs/images/group_call.png" alt="Group call" width="200">
+  <img src="docs/images/maps.png" alt="Maps" width="200">
+</p>
 
 ## What it does
 
