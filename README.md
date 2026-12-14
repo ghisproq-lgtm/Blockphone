@@ -1,10 +1,14 @@
 # Ghis Phone
 
-**The phone that feels like Minecraft.** Real pixels instead of smooth graphics, in-game time on the clock, a 3D phone in your hand, and a camera that shows your actual world.
-
 A smartphone for Minecraft **1.21.1** (NeoForge): live video calls, messages, camera, map, location sharing, photo feed and games. Other mods can add their own apps.
 
 **[Deutsch weiter unten](#deutsch)**
+
+![A video call on the phone in your hand](docs/images/call_in_hand.png)
+
+| Video call | Group call | Maps |
+| --- | --- | --- |
+| ![Video call](docs/images/video_call.png) | ![Group call](docs/images/group_call.png) | ![Maps](docs/images/maps.png) |
 
 ## What it does
 
@@ -59,8 +63,6 @@ All rights reserved, see [LICENSE](LICENSE). Not affiliated with Mojang, Microso
 ---
 
 # Deutsch
-
-**Das Handy, das sich nach Minecraft anfühlt.** Echte Pixel statt glatter Grafik, Minecraft-Uhrzeit, ein 3D-Handy in der Hand und eine Kamera, die deine echte Spielwelt zeigt.
 
 Ein Handy für Minecraft **1.21.1** (NeoForge): Videoanrufe mit Live-Bild, Nachrichten, Kamera, Karte, Standort teilen, Fotos posten und Spiele. Andere Mods können eigene Apps dazubauen.
 
