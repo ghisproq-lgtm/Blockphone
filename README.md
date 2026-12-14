@@ -1,4 +1,4 @@
-# MC-Handy
+# Ghis Phone
 
 **The phone that feels like Minecraft.** Real pixels instead of smooth graphics, in-game time on the clock, a 3D phone in your hand, and a camera that shows your actual world.
 

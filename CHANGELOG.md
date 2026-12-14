@@ -3,6 +3,12 @@
 Neueste zuerst. Bei jedem Commit mit Änderungen geht die Version hoch.
 „Netzwerk“ ist die Nummer aus `ModNetwork`: Server und Spieler brauchen dieselbe.
 
+## 0.3.3 (15.12.2026, Netzwerk 8)
+- Die Mod heißt vorläufig **Ghis Phone**. Die interne ID bleibt `mchandy`, Welten und Einstellungen passen weiter.
+
+## 0.3.2 (15.12.2026, Netzwerk 8)
+- Nur Projekt: Export für GitHub repariert. Am Spiel ändert sich nichts.
+
 ## 0.3.1 (15.12.2026, Netzwerk 8)
 - Nur Entwicklung: Testlauf `runClientTestHand` zeigt das Handy von außen in der Hand. Am Spiel ändert sich nichts.
 
