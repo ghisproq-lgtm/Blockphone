@@ -77,4 +77,8 @@ Get-FileHash mchandy-<version>.jar
 
 ## License
 
-All rights reserved, see [LICENSE](LICENSE). Not affiliated with Mojang, Microsoft or Apple.
+Copyright (c) 2026 ghisproq-lgtm. Blockphone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE), with the GPL text in [COPYING](COPYING)).
+
+**Addons are welcome under any license.** An addon is a separate mod, and it may use the API, any other class of Blockphone, or mixins into it. Only changes to Blockphone's own code that you publish have to stay under the LGPL.
+
+Not affiliated with Mojang, Microsoft or Apple.

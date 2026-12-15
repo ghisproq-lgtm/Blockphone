@@ -2,6 +2,9 @@
 
 Newest first. The server and all players need the same version.
 
+## 0.3.10
+- Blockphone is now open source under the **LGPL-3.0**. Addons may use any license.
+
 ## 0.3.9
 - New name: **Blockphone**. The internal ID is still `mchandy`, so worlds and settings keep working.
 - The call app is now called **Video Call**.
