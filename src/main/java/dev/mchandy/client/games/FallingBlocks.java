@@ -1,6 +1,7 @@
 package dev.mchandy.client.games;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -322,8 +323,8 @@ final class FallingBlocks extends Game {
 
     @Override
     String[] controls() {
-        return new String[]{"A D / Pfeile: schieben", "W / Pfeil hoch: drehen", "S / Pfeil runter: schneller",
-                "Leertaste: ganz runter", "Esc: Pause"};
+        return new String[]{I18n.get("games.mchandy.falling.help1"), I18n.get("games.mchandy.falling.help2"),
+                I18n.get("games.mchandy.falling.help3"), I18n.get("games.mchandy.falling.help4"), "Esc: Pause"};
     }
 
     // ------------------------------------------------------------ Zeichnen
@@ -389,7 +390,7 @@ final class FallingBlocks extends Game {
         // Seitenleiste: naechstes Teil und Zahlen
         int sx = fx + fw + 6, sw = x + w - sx - 2;
         int sy = y + 2;
-        GameGfx.small(g, "Nächstes", sx, sy, 0xFFBDBDC6, false);
+        GameGfx.small(g, I18n.get("games.mchandy.falling.next"), sx, sy, 0xFFBDBDC6, false);
         sy += 8;
         int boxH = 22;
         GameGfx.Rects box = new GameGfx.Rects(g);
@@ -413,15 +414,15 @@ final class FallingBlocks extends Game {
         r.draw();
 
         sy += boxH + 6;
-        sy = stat(g, "Punkte", String.valueOf(score), sx, sy, 0xFFFFFFFF);
-        sy = stat(g, "Reihen", String.valueOf(lines), sx, sy, 0xFFFFFFFF);
-        sy = stat(g, "Stufe", String.valueOf(level() + 1), sx, sy, 0xFFFFFFFF);
-        stat(g, "Rekord", String.valueOf(Math.max(GameScores.best(kind), score)), sx, sy, GameGfx.GOLD);
+        sy = stat(g, I18n.get("games.mchandy.score"), String.valueOf(score), sx, sy, 0xFFFFFFFF);
+        sy = stat(g, kind.countName(), String.valueOf(lines), sx, sy, 0xFFFFFFFF);
+        sy = stat(g, I18n.get("games.mchandy.falling.level"), String.valueOf(level() + 1), sx, sy, 0xFFFFFFFF);
+        stat(g, I18n.get("games.mchandy.best"), String.valueOf(Math.max(GameScores.best(kind), score)), sx, sy, GameGfx.GOLD);
 
         // Steuerung unten
         int hy = fy + fh + 5;
-        GameGfx.small(g, "A D schieben  W drehen", x + 4, hy, 0xFF8E8E99, false);
-        GameGfx.small(g, "S schneller  Leertaste: ganz runter", x + 4, hy + 7, 0xFF8E8E99, false);
+        GameGfx.small(g, I18n.get("games.mchandy.falling.hint1"), x + 4, hy, 0xFF8E8E99, false);
+        GameGfx.small(g, I18n.get("games.mchandy.falling.hint2"), x + 4, hy + 7, 0xFF8E8E99, false);
     }
 
     private static int stat(GuiGraphics g, String label, String value, int x, int y, int color) {

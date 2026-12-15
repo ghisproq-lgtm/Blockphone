@@ -89,7 +89,7 @@ public final class MapMarkers {
                     if (m != null && m.name() != null) out.add(m);
                 });
             } catch (RuntimeException | LinkageError ex) {
-                if (WARNED.add(e.getKey())) LOGGER.error("MC-Handy: Karten-Punkte von {} gehen nicht", e.getKey(), ex);
+                if (WARNED.add(e.getKey())) LOGGER.error("Blockphone: map markers from {} failed", e.getKey(), ex);
             }
         }
         return out;

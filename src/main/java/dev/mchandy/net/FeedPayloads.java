@@ -63,7 +63,7 @@ public final class FeedPayloads {
 
     private static <T> List<T> readList(FriendlyByteBuf buf, int max, Function<FriendlyByteBuf, T> reader) {
         int n = buf.readVarInt();
-        if (n < 0 || n > max) throw new io.netty.handler.codec.DecoderException("MC-Handy: zu viele Eintraege: " + n);
+        if (n < 0 || n > max) throw new io.netty.handler.codec.DecoderException("Blockphone: too many entries: " + n);
         List<T> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) list.add(reader.apply(buf));
         return list;

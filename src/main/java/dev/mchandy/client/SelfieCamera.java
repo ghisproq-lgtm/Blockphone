@@ -106,7 +106,7 @@ public final class SelfieCamera {
     private static final AtomicBoolean ENCODING = new AtomicBoolean();
     private static int frameId;
     private static final ExecutorService ENCODER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "MC-Handy video encoder");
+        Thread t = new Thread(r, "Blockphone video encoder");
         t.setDaemon(true);
         return t;
     });
@@ -275,9 +275,9 @@ public final class SelfieCamera {
             } else {
                 full.writeToFile(file);
             }
-            LOG.info("MC-Handy Testbild gespeichert: " + file.getAbsolutePath());
+            LOG.info("Blockphone test image saved: " + file.getAbsolutePath());
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Testbild konnte nicht gespeichert werden", e);
+            LOG.warn("Blockphone: could not save test image", e);
         }
     }
 
@@ -287,7 +287,7 @@ public final class SelfieCamera {
         grabFirstPerson = false;
         Minecraft mc = Minecraft.getInstance();
         net.minecraft.client.Screenshot.grab(mc.gameDirectory, "handyshot-firstperson.png", mc.getMainRenderTarget(),
-                msg -> LOG.info("MC-Handy Testbild: " + msg.getString()));
+                msg -> LOG.info("Blockphone test image: " + msg.getString()));
     }
 
     // ------------------------------------------------------------ zweiter Welt-Durchgang
@@ -495,7 +495,7 @@ public final class SelfieCamera {
                     });
                 }
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Kamerabild konnte nicht kodiert werden", e);
+                LOG.warn("Blockphone: could not encode camera image", e);
             } finally {
                 ENCODING.set(false);
             }
@@ -522,7 +522,7 @@ public final class SelfieCamera {
     private static void logStats(long now) {
         if (now - statSince < 10_000) return;
         double secs = (now - statSince) / 1000.0;
-        LOG.info(String.format("MC-Handy Kamera: %.1f Durchgaenge/s, %.2f ms je Durchgang, %.1f gesendete Bilder/s, %.1f KB je Bild",
+        LOG.info(String.format("Blockphone Kamera: %.1f Durchgaenge/s, %.2f ms je Durchgang, %.1f gesendete Bilder/s, %.1f KB je Bild",
                 statPasses / secs, statPasses == 0 ? 0 : statNanos / 1e6 / statPasses,
                 statFrames / secs, statFrames == 0 ? 0 : statBytes / 1024.0 / statFrames));
         statPasses = statNanos = statFrames = statBytes = 0;

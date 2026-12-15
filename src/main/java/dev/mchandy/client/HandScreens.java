@@ -118,7 +118,7 @@ final class HandScreens {
             try {
                 draw(mc, s, view, k);
             } catch (RuntimeException e) {
-                LOG.error("MC-Handy: Handy-Bildschirm konnte nicht als Bild gezeichnet werden, zeichne wie frueher", e);
+                LOG.error("Blockphone: could not draw the phone screen as an image, using the old way", e);
                 failed = true;
                 mc.getMainRenderTarget().bindWrite(true);
             }

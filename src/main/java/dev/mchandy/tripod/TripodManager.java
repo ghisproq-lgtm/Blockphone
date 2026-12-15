@@ -122,6 +122,8 @@ public final class TripodManager {
 
     /** Sagt dem Spieler, ob und wo sein Handy auf einem Stativ steht (fuer die Kamera). */
     public static void sendStatus(ServerPlayer p) {
+        // Fake-Spieler (Maschinen anderer Mods) haben keine echte Verbindung
+        if (p instanceof net.neoforged.neoforge.common.util.FakePlayer || p.connection == null) return;
         if (!p.connection.hasChannel(TripodPayloads.Status.TYPE)) return;
         Data d = data(p.server);
         GlobalPos gp = d == null ? null : d.places.get(p.getUUID());

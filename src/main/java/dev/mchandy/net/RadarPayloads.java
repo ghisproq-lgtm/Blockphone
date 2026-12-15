@@ -54,7 +54,7 @@ public final class RadarPayloads {
 
     private static int readCount(FriendlyByteBuf buf, int max) {
         int n = buf.readVarInt();
-        if (n < 0 || n > max) throw new io.netty.handler.codec.DecoderException("MC-Handy: zu viele Eintraege: " + n);
+        if (n < 0 || n > max) throw new io.netty.handler.codec.DecoderException("Blockphone: too many entries: " + n);
         return n;
     }
 

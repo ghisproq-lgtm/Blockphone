@@ -2,22 +2,29 @@ package dev.mchandy.client.games;
 
 /** Die drei Spiele. Die Nummer (ordinal) ist auch die Nummer im Netzwerk und auf dem Server. */
 public enum GameKind {
-    FALLING("falling", "Blocksturz", "Reihen", "Blöcke drehen und stapeln, volle Reihen verschwinden."),
-    SNAKE("snake", "Ssschlange", "Äpfel", "Der Creeper-Kopf frisst Äpfel und wird länger. Nicht anstoßen!"),
-    PUZZLE("puzzle", "Baufeld", "Formen", "Formen aufs 8x8-Feld ziehen, volle Reihen und Spalten verschwinden.");
+    FALLING("falling"),
+    SNAKE("snake"),
+    PUZZLE("puzzle");
 
     /** Name in der Datei mit den eigenen Rekorden. */
     public final String key;
-    public final String title;
-    /** Was {@link Game#count()} zaehlt (fuer Anzeigen). */
-    public final String countName;
-    public final String blurb;
 
-    GameKind(String key, String title, String countName, String blurb) {
+    GameKind(String key) {
         this.key = key;
-        this.title = title;
-        this.countName = countName;
-        this.blurb = blurb;
+    }
+
+    /** Name des Spiels in der Sprache des Spielers (games.mchandy.<key>.title). */
+    public String title() {
+        return net.minecraft.client.resources.language.I18n.get("games.mchandy." + key + ".title");
+    }
+
+    /** Was {@link Game#count()} zaehlt (fuer Anzeigen). */
+    public String countName() {
+        return net.minecraft.client.resources.language.I18n.get("games.mchandy." + key + ".count");
+    }
+
+    public String blurb() {
+        return net.minecraft.client.resources.language.I18n.get("games.mchandy." + key + ".blurb");
     }
 
     public byte id() {

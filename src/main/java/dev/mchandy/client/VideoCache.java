@@ -25,7 +25,7 @@ public final class VideoCache {
     private static final long STALE_MS = 3000;
 
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "MC-Handy video decoder");
+        Thread t = new Thread(r, "Blockphone video decoder");
         t.setDaemon(true);
         return t;
     });

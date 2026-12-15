@@ -34,7 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Das Stativ. Rechtsklick mit dem Handy stellt es darauf, Rechtsklick mit leerer Hand nimmt es
- * wieder herunter, Shift+Rechtsklick mit leerer Hand dreht das Stativ (16 Stufen wie ein Schild).
+ * wieder herunter, Shift+Rechtsklick mit leerer Hand dreht den Kopf (16 Stufen wie ein Schild), die Beine bleiben stehen.
  * Die Kamera schaut in die Richtung, in die man beim Aufstellen geschaut hat.
  */
 public class TripodBlock extends BaseEntityBlock {
@@ -42,11 +42,11 @@ public class TripodBlock extends BaseEntityBlock {
     public static final IntegerProperty ROTATION = BlockStateProperties.ROTATION_16;
 
     /** Wo das Handy steht (Unterkante, in Blockeinheiten ueber dem Boden des Blocks). */
-    public static final double PHONE_BASE = 20 / 16.0;
+    public static final double PHONE_BASE = 22 / 16.0;
 
     private static final VoxelShape OUTLINE = Shapes.or(
-            Block.box(3, 0, 3, 13, 15, 13),
-            Block.box(6.5, 15, 6.5, 9.5, 21, 9.5));
+            Block.box(1, 0, 1, 15, 17, 15),
+            Block.box(5.5, 17, 5.5, 10.5, 22, 10.5));
     private static final VoxelShape COLLISION = Block.box(5, 0, 5, 11, 16, 11);
 
     public TripodBlock(Properties properties) {
@@ -65,6 +65,15 @@ public class TripodBlock extends BaseEntityBlock {
     }
 
     /** Blickrichtung der Kamera in Grad (wie die Blickrichtung eines Spielers, 0 = Sueden). */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state,
+                            @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer,
+                            net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        // Beine bleiben so stehen, wie aufgestellt; Shift+Rechtsklick dreht danach nur den Kopf
+        if (level.getBlockEntity(pos) instanceof TripodBlockEntity be) be.setLegRot(state.getValue(ROTATION));
+    }
+
     public static float yaw(BlockState state) {
         return RotationSegment.convertToDegrees(state.getValue(ROTATION));
     }
@@ -88,7 +97,8 @@ public class TripodBlock extends BaseEntityBlock {
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // alles zeichnet der TripodRenderer (Beine muessen frei drehbar sein, nicht nur in 90-Grad-Schritten)
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Override
@@ -151,6 +161,8 @@ public class TripodBlock extends BaseEntityBlock {
                 sp.displayClientMessage(TripodManager.notYours(be), true);
                 return InteractionResult.CONSUME;
             }
+            // Beine bleiben stehen (falls das Stativ ohne Aufstellen entstand: jetzt festhalten), nur der Kopf dreht
+            if (be.legYawUnset()) be.setLegRot(state.getValue(ROTATION));
             int rot = (state.getValue(ROTATION) + 1) % 16;
             level.setBlock(pos, state.setValue(ROTATION, rot), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.LANTERN_HIT, SoundSource.BLOCKS, 0.6f, 1.6f);

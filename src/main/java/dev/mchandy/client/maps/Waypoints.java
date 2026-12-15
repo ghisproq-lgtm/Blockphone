@@ -91,7 +91,7 @@ public final class Waypoints {
                     for (Waypoint w : loaded) if (w != null && w.dim != null) list.add(w);
                 }
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Karten-Markierungen konnten nicht geladen werden ({})", file, e);
+                LOG.warn("Blockphone: could not load map markers ({})", file, e);
             }
         }
     }
@@ -104,7 +104,7 @@ public final class Waypoints {
                 GSON.toJson(list, w);
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Karten-Markierungen konnten nicht gespeichert werden", e);
+            LOG.warn("Blockphone: could not save map markers", e);
         }
     }
 

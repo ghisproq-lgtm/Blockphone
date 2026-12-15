@@ -263,7 +263,7 @@ public final class FeedClient {
                 reader.dispose();
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Blockfeed-Bild konnte nicht gelesen werden", e);
+            LOG.warn("Blockphone: could not read Blockfeed image", e);
             return null;
         }
     }

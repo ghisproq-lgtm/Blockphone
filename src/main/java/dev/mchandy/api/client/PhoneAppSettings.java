@@ -83,7 +83,7 @@ public final class PhoneAppSettings {
                     try {
                         set.accept(on);
                     } catch (RuntimeException | LinkageError e) {
-                        LOGGER.error("MC-Handy: Schalter {} konnte nicht umgestellt werden", id, e);
+                        LOGGER.error("Blockphone: could not change switch {}", id, e);
                     }
                 });
     }

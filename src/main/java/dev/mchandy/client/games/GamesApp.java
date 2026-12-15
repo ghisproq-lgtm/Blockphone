@@ -8,6 +8,7 @@ import dev.mchandy.api.client.PhoneIcon;
 import dev.mchandy.api.client.PhoneUi;
 import dev.mchandy.client.PhoneSettings;
 import dev.mchandy.net.GamesPayloads;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -51,7 +52,7 @@ public class GamesApp extends PhoneAppScreen {
     /** Meldet die App an (einmal beim Start, aus BuiltinApps). */
     public static void register() {
         PhoneApps.register(PhoneApp.builder(ID)
-                .name(Component.literal("Spiele"))
+                .name(Component.translatable("games.mchandy.name"))
                 .icon(GamesApp::icon)
                 .color(COLOR)
                 .screen(GamesApp::new)
@@ -306,7 +307,7 @@ public class GamesApp extends PhoneAppScreen {
     // ---- Startseite
 
     private void renderMenu(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, "Spiele", x + 4, y + 4, 0xFFFFFFFF, true);
+        g.drawString(font, I18n.get("games.mchandy.name"), x + 4, y + 4, 0xFFFFFFFF, true);
         // Ton an/aus
         int sx = right() - 18, sy = y + 1;
         boolean hoverSound = inside(mouseX, mouseY, sx, sy, 14, 14);
@@ -354,12 +355,12 @@ public class GamesApp extends PhoneAppScreen {
         preview(g, k, ix + 2, iy + 2);
 
         int tx = ix + 50, tw = cx + cw - 6 - tx;
-        g.drawString(font, PhoneUi.fit(k.title, tw), tx, cy + 6, GameGfx.LABEL, false);
-        GameGfx.smallWrapped(g, k.blurb, tx, cy + 17, tw, 0xFF5A5A5A, false);
+        g.drawString(font, PhoneUi.fit(k.title(), tw), tx, cy + 6, GameGfx.LABEL, false);
+        GameGfx.smallWrapped(g, k.blurb(), tx, cy + 17, tw, 0xFF5A5A5A, false);
         int best = GameScores.best(k);
         Game game = games[k.ordinal()];
         String status = game != null && (game.state == Game.State.PAUSED || game.state == Game.State.RUNNING)
-                ? "Pausiert: " + game.score : best > 0 ? "Rekord: " + best : "Noch kein Rekord";
+                ? I18n.get("games.mchandy.paused_score", game.score) : best > 0 ? I18n.get("games.mchandy.record_colon", best) : I18n.get("games.mchandy.no_record");
         GameGfx.small(g, status, tx, cy + ch - 12, game != null && game.state == Game.State.PAUSED ? 0xFF2E7D32 : 0xFF6B4F00, false);
         buttons.add(new Btn(cx, cy, cw, ch, () -> play(k)));
     }
@@ -425,7 +426,7 @@ public class GamesApp extends PhoneAppScreen {
             show(Page.MENU);
             return;
         }
-        int top = topBar(g, game.kind.title, mouseX, mouseY, this::back);
+        int top = topBar(g, game.kind.title(), mouseX, mouseY, this::back);
         // Pause-Knopf oben rechts
         int pbx = right() - 18, pby = y + 1;
         if (game.state == Game.State.RUNNING) {
@@ -459,22 +460,22 @@ public class GamesApp extends PhoneAppScreen {
         int titleColor = GameGfx.LABEL;
         switch (game.state) {
             case READY -> {
-                title = game.kind.title;
+                title = game.kind.title();
                 lines.addAll(List.of(game.controls()));
             }
             case PAUSED -> {
                 title = "Pause";
-                lines.add("Punkte: " + game.score);
-                lines.add(game.kind.countName + ": " + game.count());
+                lines.add(I18n.get("games.mchandy.score_colon", game.score));
+                lines.add(game.kind.countName() + ": " + game.count());
             }
             default -> {
-                title = game.newRecord ? "Neuer Rekord!" : "Game Over";
+                title = game.newRecord ? I18n.get("games.mchandy.new_record") : "Game Over";
                 titleColor = game.newRecord ? 0xFF2E7D32 : 0xFFAA2222;
-                lines.add("Punkte: " + game.score);
-                lines.add(game.kind.countName + ": " + game.count());
-                lines.add("Dein Rekord: " + GameScores.best(game.kind));
+                lines.add(I18n.get("games.mchandy.score_colon", game.score));
+                lines.add(game.kind.countName() + ": " + game.count());
+                lines.add(I18n.get("games.mchandy.your_record", GameScores.best(game.kind)));
                 var board = GameScores.board(game.kind);
-                if (board != null && board.myRank() > 0) lines.add("Platz " + board.myRank() + " von " + board.players());
+                if (board != null && board.myRank() > 0) lines.add(I18n.get("games.mchandy.rank", board.myRank(), board.players()));
             }
         }
         int btnCount = game.state == Game.State.READY ? 1 : 3;
@@ -491,29 +492,29 @@ public class GamesApp extends PhoneAppScreen {
         }
         int by = ly + 5, bw = pw - 16, bx = px + 8;
         switch (game.state) {
-            case READY -> button(g, bx, by, bw, 15, "Los geht's!", mouseX, mouseY, () -> {
+            case READY -> button(g, bx, by, bw, 15, I18n.get("games.mchandy.go"), mouseX, mouseY, () -> {
                 game.start();
                 click();
             });
             case PAUSED -> {
-                button(g, bx, by, bw, 15, "Weiter", mouseX, mouseY, () -> {
+                button(g, bx, by, bw, 15, I18n.get("games.mchandy.resume"), mouseX, mouseY, () -> {
                     game.resume();
                     click();
                 });
-                button(g, bx, by + 17, bw, 15, "Neu starten", mouseX, mouseY, this::restart);
-                button(g, bx, by + 34, bw, 15, "Zum Menü", mouseX, mouseY, () -> {
+                button(g, bx, by + 17, bw, 15, I18n.get("games.mchandy.restart"), mouseX, mouseY, this::restart);
+                button(g, bx, by + 34, bw, 15, I18n.get("games.mchandy.menu"), mouseX, mouseY, () -> {
                     show(Page.MENU);
                     click();
                 });
             }
             default -> {
-                button(g, bx, by, bw, 15, "Nochmal", mouseX, mouseY, this::restart);
-                button(g, bx, by + 17, bw, 15, "Bestenliste", mouseX, mouseY, () -> {
+                button(g, bx, by, bw, 15, I18n.get("games.mchandy.again"), mouseX, mouseY, this::restart);
+                button(g, bx, by + 17, bw, 15, I18n.get("games.mchandy.leaderboard"), mouseX, mouseY, () -> {
                     boardKind = game.kind;
                     show(Page.BOARD);
                     click();
                 });
-                button(g, bx, by + 34, bw, 15, "Zum Menü", mouseX, mouseY, () -> {
+                button(g, bx, by + 34, bw, 15, I18n.get("games.mchandy.menu"), mouseX, mouseY, () -> {
                     show(Page.MENU);
                     click();
                 });
@@ -524,9 +525,9 @@ public class GamesApp extends PhoneAppScreen {
     // ---- Bestenliste
 
     private void renderBoard(GuiGraphics g, int mouseX, int mouseY) {
-        int top = topBar(g, "Bestenliste", mouseX, mouseY, () -> show(Page.MENU));
+        int top = topBar(g, I18n.get("games.mchandy.leaderboard"), mouseX, mouseY, () -> show(Page.MENU));
         GameKind[] all = GameKind.values();
-        String[] tabs = {"Blocksturz", "Ssschlange", "Baufeld"};
+        String[] tabs = {GameKind.FALLING.title(), GameKind.SNAKE.title(), GameKind.PUZZLE.title()};
         int tw = (width - 8) / 3;
         for (int i = 0; i < all.length; i++) {
             GameKind k = all[i];
@@ -549,12 +550,12 @@ public class GamesApp extends PhoneAppScreen {
         var board = GameScores.board(boardKind);
         int rx = x + 9, rr = right() - 9;
         if (!GameScores.serverSupports()) {
-            GameGfx.smallWrapped(g, "Dieser Server hat keine Bestenliste (Handy-Mod fehlt dort oder ist zu alt).",
+            GameGfx.smallWrapped(g, I18n.get("games.mchandy.no_board"),
                     rx, ly + 10, rr - rx, GameGfx.LABEL, false);
         } else if (board == null) {
-            GameGfx.small(g, "Lade ...", rx, ly + 10, GameGfx.LABEL, false);
+            GameGfx.small(g, I18n.get("games.mchandy.loading"), rx, ly + 10, GameGfx.LABEL, false);
         } else if (board.rows().isEmpty()) {
-            GameGfx.smallWrapped(g, "Noch niemand hat gespielt. Sei der Erste!", rx, ly + 10, rr - rx, GameGfx.LABEL, false);
+            GameGfx.smallWrapped(g, I18n.get("games.mchandy.empty_board"), rx, ly + 10, rr - rx, GameGfx.LABEL, false);
         } else {
             int ry = ly + 6;
             java.util.UUID me = minecraft.player != null ? minecraft.player.getUUID() : null;
@@ -575,10 +576,10 @@ public class GamesApp extends PhoneAppScreen {
         }
         int by = ly + listH + 4;
         int best = GameScores.best(boardKind);
-        String mineLine = best > 0 ? "Dein Rekord: " + best : "Noch kein eigener Rekord";
-        if (board != null && board.myRank() > 0) mineLine += "  (Platz " + board.myRank() + " von " + board.players() + ")";
+        String mineLine = best > 0 ? I18n.get("games.mchandy.your_record", best) : I18n.get("games.mchandy.no_own_record");
+        if (board != null && board.myRank() > 0) mineLine += "  (" + I18n.get("games.mchandy.rank", board.myRank(), board.players()) + ")";
         GameGfx.smallCentered(g, mineLine, x + width / 2, by + 2, GameGfx.GOLD, true);
-        button(g, x + 20, by + 12, width - 40, 15, "Spielen", mouseX, mouseY, () -> play(boardKind));
+        button(g, x + 20, by + 12, width - 40, 15, I18n.get("games.mchandy.play"), mouseX, mouseY, () -> play(boardKind));
     }
 
     // ------------------------------------------------------------ Symbol

@@ -101,7 +101,7 @@ public final class GamesPayloads {
                 buf -> {
                     byte game = buf.readByte();
                     int n = buf.readVarInt();
-                    if (n < 0 || n > TOP) throw new io.netty.handler.codec.DecoderException("MC-Handy: zu viele Eintraege: " + n);
+                    if (n < 0 || n > TOP) throw new io.netty.handler.codec.DecoderException("Blockphone: too many entries: " + n);
                     List<Row> rows = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) rows.add(new Row(buf.readUUID(), buf.readUtf(32), buf.readVarInt()));
                     return new Board(game, rows, buf.readVarInt(), buf.readVarInt(), buf.readVarInt());

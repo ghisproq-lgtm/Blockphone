@@ -189,7 +189,7 @@ public final class PrivacyManager {
                 Map<String, LinkedHashMap<String, String>> loaded = GSON.fromJson(r, t);
                 if (loaded != null) blocked.putAll(loaded);
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Blockliste konnte nicht geladen werden ({})", f, e);
+                LOG.warn("Blockphone: could not load block list ({})", f, e);
             }
         }
         return blocked;
@@ -203,7 +203,7 @@ public final class PrivacyManager {
                 GSON.toJson(data(), w);
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Blockliste konnte nicht gespeichert werden ({})", f, e);
+            LOG.warn("Blockphone: could not save block list ({})", f, e);
         }
     }
 }

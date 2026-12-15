@@ -1,5 +1,6 @@
 package dev.mchandy.client.games;
 
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -159,8 +160,8 @@ final class SnakeGame extends Game {
 
     @Override
     String[] controls() {
-        return new String[]{"W A S D / Pfeile: lenken", "Apfel: 10 Punkte", "Goldapfel: 50 Punkte",
-                "Nicht an die Wand stoßen!", "Esc: Pause"};
+        return new String[]{I18n.get("games.mchandy.snake.help1"), I18n.get("games.mchandy.snake.help2"),
+                I18n.get("games.mchandy.snake.help3"), I18n.get("games.mchandy.snake.help4"), "Esc: Pause"};
     }
 
     // ------------------------------------------------------------ Zeichnen
@@ -191,7 +192,7 @@ final class SnakeGame extends Game {
 
         // Punkte-Zeile
         g.drawString(Minecraft.getInstance().font, String.valueOf(score), bx, y + 1, 0xFFFFFFFF, true);
-        String rec = "Rekord " + Math.max(GameScores.best(kind), score);
+        String rec = I18n.get("games.mchandy.record", Math.max(GameScores.best(kind), score));
         GameGfx.smallRight(g, rec, bx + bw, y + 2, GameGfx.GOLD, true);
 
         GameGfx.Rects r = new GameGfx.Rects(g);
@@ -243,7 +244,7 @@ final class SnakeGame extends Game {
         }
         r.draw();
 
-        GameGfx.small(g, "W A S D / Pfeile: lenken   Esc: Pause", bx, by + bh + 5, 0xFF8E8E99, false);
+        GameGfx.small(g, I18n.get("games.mchandy.snake.help1") + "   Esc: Pause", bx, by + bh + 5, 0xFF8E8E99, false);
     }
 
     // ------------------------------------------------------------ fuer den Testlauf

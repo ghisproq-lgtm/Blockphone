@@ -1,5 +1,6 @@
 package dev.mchandy.client.games;
 
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -185,8 +186,8 @@ final class BlockPuzzle extends Game {
 
     @Override
     String[] controls() {
-        return new String[]{"Formen mit der Maus", "ins Feld ziehen.", "Volle Reihen und Spalten",
-                "verschwinden.", "Esc: Pause"};
+        return new String[]{I18n.get("games.mchandy.puzzle.help1"), I18n.get("games.mchandy.puzzle.help2"),
+                I18n.get("games.mchandy.puzzle.help3"), I18n.get("games.mchandy.puzzle.help4"), "Esc: Pause"};
     }
 
     // ------------------------------------------------------------ Maus
@@ -276,7 +277,7 @@ final class BlockPuzzle extends Game {
 
         // Punkte-Zeile
         g.drawString(font, String.valueOf(score), bx - 4, y + 1, 0xFFFFFFFF, true);
-        GameGfx.smallRight(g, "Rekord " + Math.max(GameScores.best(kind), score), bx + bw + 4, y + 2, GameGfx.GOLD, true);
+        GameGfx.smallRight(g, I18n.get("games.mchandy.record", Math.max(GameScores.best(kind), score)), bx + bw + 4, y + 2, GameGfx.GOLD, true);
 
         // Inventar-Flaeche mit 8 x 8 Plaetzen
         GameGfx.panel(g, bx - 5, by - 5, bw + 10, bw + 10);
@@ -384,8 +385,8 @@ final class BlockPuzzle extends Game {
         r.draw();
 
         int hy = trayY + 5 * TRAY_CELL + 12;
-        if (noMoveTimer > 0) GameGfx.smallCentered(g, "Keine Form passt mehr!", x + w / 2, hy, 0xFFFF6B6B, true);
-        else GameGfx.smallCentered(g, "Formen ins Feld ziehen   Esc: Pause", x + w / 2, hy, 0xFF8E8E99, false);
+        if (noMoveTimer > 0) GameGfx.smallCentered(g, I18n.get("games.mchandy.puzzle.no_fit"), x + w / 2, hy, 0xFFFF6B6B, true);
+        else GameGfx.smallCentered(g, I18n.get("games.mchandy.puzzle.hint") + "   Esc: Pause", x + w / 2, hy, 0xFF8E8E99, false);
     }
 
     private java.util.Set<Integer> clearsIf(Piece p, int col, int row) {

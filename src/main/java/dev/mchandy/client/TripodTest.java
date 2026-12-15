@@ -60,7 +60,9 @@ import java.util.function.Consumer;
 public final class TripodTest {
     private TripodTest() {}
 
-    static final boolean ENABLED = Boolean.getBoolean("mchandy.tripodtest");
+    /** "true" = ganzer Test, "model" = nur Bilder vom Modell (TripodModelShots). */
+    private static final String MODE = System.getProperty("mchandy.tripodtest", "");
+    static final boolean ENABLED = MODE.equals("true") || MODE.equals("model");
     private static final Logger LOG = LogUtils.getLogger();
     private static final String WORLD = "TripodTest";
     private static final List<String> RESULTS = new ArrayList<>();
@@ -89,6 +91,10 @@ public final class TripodTest {
         IntegratedServer server = mc.getSingleplayerServer();
         if (server == null) return;
         ticks++;
+        if (MODE.equals("model")) {
+            TripodModelShots.tick(mc, server, ticks);
+            return;
+        }
         UUID uuid = mc.player.getUUID();
 
         // ---- Aufbau: flache Welt, Mittag, Handy in der Hand, Stativ im Inventar
@@ -210,8 +216,11 @@ public final class TripodTest {
         if (ticks == 708) mc.options.keyShift.setDown(false);
         if (ticks == 720) {
             BlockState st = mc.level.getBlockState(tripod);
-            check("Shift+Rechtsklick dreht das Stativ (Drehung " + st.getValue(TripodBlock.ROTATION) + ")",
+            check("Shift+Rechtsklick dreht den Kopf (Drehung " + st.getValue(TripodBlock.ROTATION) + ")",
                     st.is(Tripods.TRIPOD.get()) && st.getValue(TripodBlock.ROTATION) == 1);
+            float legs = mc.level.getBlockEntity(tripod) instanceof dev.mchandy.tripod.TripodBlockEntity tbe ? tbe.legYaw() : -1;
+            check("Beine bleiben stehen (Beine " + legs + " Grad, Kopf " + TripodBlock.yaw(st) + " Grad)",
+                    legs == 0f && TripodBlock.yaw(st) != 0f);
         }
 
         // ---- 8. Fremder Spieler: kann nicht herausnehmen und nicht abbauen
@@ -271,7 +280,7 @@ public final class TripodTest {
             try {
                 Files.write(mc.gameDirectory.toPath().resolve("stativ-test.txt"), RESULTS, StandardCharsets.UTF_8);
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Testergebnis nicht gespeichert", e);
+                LOG.warn("Blockphone: Testergebnis nicht gespeichert", e);
             }
         }
         if (ticks == 810) mc.stop();
@@ -301,7 +310,7 @@ public final class TripodTest {
     /** Das kleine Kamerabild (genau das, was im Anruf verschickt wuerde) als PNG speichern. */
     private static void saveVideoFrame(Minecraft mc, String name) {
         if (SelfieCamera.texture() == null) {
-            LOG.warn("MC-Handy Stativ-Test: kein Videobild fuer {}", name);
+            LOG.warn("Blockphone Stativ-Test: kein Videobild fuer {}", name);
             return;
         }
         MCHandyConfig.Quality q = MCHandyConfig.VIDEO_QUALITY.get();
@@ -314,7 +323,7 @@ public final class TripodTest {
             img.flipY();
             img.writeToFile(new File(dir, "handyshot-" + name + ".png"));
         } catch (Exception e) {
-            LOG.warn("MC-Handy Stativ-Test: Videobild nicht gespeichert", e);
+            LOG.warn("Blockphone Stativ-Test: Videobild nicht gespeichert", e);
         }
     }
 
@@ -331,11 +340,11 @@ public final class TripodTest {
             Files.copy(newest.toPath(), new File(mc.gameDirectory, "screenshots/handyshot-" + name + ".png").toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
-            LOG.warn("MC-Handy Stativ-Test: Foto nicht kopiert", e);
+            LOG.warn("Blockphone Stativ-Test: Foto nicht kopiert", e);
         }
     }
 
-    private static void openWorld(Minecraft mc) {
+    static void openWorld(Minecraft mc) {
         // jedes Mal frisch, damit der Test immer gleich ablaeuft
         Path dir = mc.gameDirectory.toPath().resolve("saves").resolve(WORLD);
         try {
@@ -345,7 +354,7 @@ public final class TripodTest {
                 }
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy Stativ-Test: alte Welt nicht geloescht", e);
+            LOG.warn("Blockphone Stativ-Test: alte Welt nicht geloescht", e);
         }
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
@@ -362,7 +371,7 @@ public final class TripodTest {
         synchronized (RESULTS) {
             RESULTS.add(line);
         }
-        LOG.info("MC-Handy Stativ-Test: {}", line);
+        LOG.info("Blockphone Stativ-Test: {}", line);
     }
 
     private static void cmd(IntegratedServer server, String command) {

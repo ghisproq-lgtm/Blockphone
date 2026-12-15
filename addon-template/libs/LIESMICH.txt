@@ -1,2 +1,0 @@
-Hier die Datei mchandy-<version>.jar ablegen (aus build/libs des Handy-Projekts),
-wenn du nicht "gradlew publishToMavenLocal" im Handy-Projekt benutzt.

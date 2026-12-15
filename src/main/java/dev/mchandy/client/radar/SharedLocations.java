@@ -1,6 +1,7 @@
 package dev.mchandy.client.radar;
 
 import dev.mchandy.net.RadarPayloads;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -197,18 +198,20 @@ public final class SharedLocations {
     /** Dauer lesbar: "12 Min.", "3 Std. 20 Min.", "2 Tage 4 Std.". */
     public static String formatDuration(long millis) {
         long minutes = Math.max(0, millis) / 60_000;
-        if (minutes < 1) return "< 1 Min.";
+        if (minutes < 1) return I18n.get("radar.mchandy.lt_min");
         long hours = minutes / 60, days = hours / 24;
-        if (days > 0) return days + (days == 1 ? " Tag" : " Tage") + (hours % 24 > 0 ? " " + hours % 24 + " Std." : "");
-        if (hours > 0) return hours + " Std." + (minutes % 60 > 0 ? " " + minutes % 60 + " Min." : "");
-        return minutes + " Min.";
+        if (days > 0) return I18n.get(days == 1 ? "radar.mchandy.day" : "radar.mchandy.days", days)
+                + (hours % 24 > 0 ? " " + I18n.get("radar.mchandy.hours", hours % 24) : "");
+        if (hours > 0) return I18n.get("radar.mchandy.hours", hours) + (minutes % 60 > 0 ? " " + I18n.get("radar.mchandy.minutes", minutes % 60) : "");
+        return I18n.get("radar.mchandy.minutes", minutes);
     }
 
     /** Echte Uhrzeit auf diesem Rechner zu einem Zeitpunkt, z. B. "heute, 14:30 Uhr" oder "12.12., 14:30 Uhr". */
     public static String formatClock(long time) {
         ZonedDateTime t = Instant.ofEpochMilli(time - clockOffset).atZone(ZoneId.systemDefault());
-        String day = t.toLocalDate().equals(LocalDate.now()) ? "heute" : t.getDayOfMonth() + "." + t.getMonthValue() + ".";
-        return String.format("%s, %d:%02d Uhr", day, t.getHour(), t.getMinute());
+        String day = t.toLocalDate().equals(LocalDate.now()) ? I18n.get("radar.mchandy.today")
+                : I18n.get("radar.mchandy.date", t.getDayOfMonth(), t.getMonthValue());
+        return I18n.get("radar.mchandy.clock", day, String.format("%d:%02d", t.getHour(), t.getMinute()));
     }
 
     /** Millisekunden bis Mitternacht (echte Uhrzeit auf diesem Rechner). */
@@ -220,9 +223,9 @@ public final class SharedLocations {
     /** Name der Dimension auf Deutsch. */
     public static String dimensionName(ResourceLocation dim) {
         return switch (dim.toString()) {
-            case "minecraft:overworld" -> "Oberwelt";
+            case "minecraft:overworld" -> I18n.get("radar.mchandy.overworld");
             case "minecraft:the_nether" -> "Nether";
-            case "minecraft:the_end" -> "Ende";
+            case "minecraft:the_end" -> I18n.get("radar.mchandy.end");
             default -> dim.getPath();
         };
     }
@@ -238,7 +241,7 @@ public final class SharedLocations {
     public static String formatDistance(double blocks) {
         if (blocks < 0) return "";
         if (blocks < 1000) return Math.round(blocks) + " m";
-        return String.format("%.1f km", blocks / 1000).replace('.', ',');
+        return String.format(java.util.Locale.ROOT, "%.1f km", blocks / 1000).replace(".", I18n.get("radar.mchandy.decimal"));
     }
 
     /**

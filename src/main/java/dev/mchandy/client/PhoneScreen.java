@@ -320,14 +320,14 @@ public class PhoneScreen extends Screen {
         try {
             a.removed();
         } catch (RuntimeException | LinkageError e) {
-            LOGGER.error("MC-Handy: Fehler beim Schliessen einer App", e);
+            LOGGER.error("Blockphone: error while closing an app", e);
         }
     }
 
     /** Eine App wirft einen Fehler: App schliessen statt das ganze Spiel abstuerzen lassen. */
     private void appCrashed(PhoneApp info, Throwable e) {
         String name = info != null ? info.name().getString() : "?";
-        LOGGER.error("MC-Handy: App {} ist abgestuerzt", info != null ? info.id() : "?", e);
+        LOGGER.error("Blockphone: app {} crashed", info != null ? info.id() : "?", e);
         if (page == Page.APP) {
             app = null; // nicht noch einmal removed() aufrufen
             appInfo = null;

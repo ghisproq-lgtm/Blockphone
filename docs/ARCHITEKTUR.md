@@ -1,4 +1,4 @@
-# Wie das MC-Handy funktioniert
+# Wie das Blockphone funktioniert
 
 Für alle, die am Code arbeiten. Alle Pfade ohne Anfang meinen `src/main/java/dev/mchandy/`.
 Eine eigene App bauen geht ohne dieses Wissen, siehe [ADDONS.md](../ADDONS.md).

@@ -48,7 +48,7 @@ public final class GameScores {
                 try {
                     local = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
                 } catch (IOException | RuntimeException e) {
-                    LOGGER.warn("MC-Handy: Rekorde konnten nicht gelesen werden", e);
+                    LOGGER.warn("Blockphone: could not read game records", e);
                 }
             }
         }
@@ -126,7 +126,7 @@ public final class GameScores {
             Files.createDirectories(f.getParent());
             Files.writeString(f, GSON.toJson(local()), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            LOGGER.warn("MC-Handy: Rekorde konnten nicht gespeichert werden", e);
+            LOGGER.warn("Blockphone: could not save game records", e);
         }
     }
 

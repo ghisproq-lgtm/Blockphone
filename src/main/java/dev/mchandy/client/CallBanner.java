@@ -27,7 +27,7 @@ public final class CallBanner {
         int accent;
         switch (s) {
             case RINGING_IN -> {
-                line1 = (ClientCall.isGroup() ? I18n.get("phone.mchandy.group_short") + ": " : "FaceTime: ") + name;
+                line1 = (ClientCall.isGroup() ? I18n.get("phone.mchandy.group_short") + ": " : I18n.get("phone.mchandy.call_short") + ": ") + name;
                 line2 = "[" + accept + "] " + I18n.get("phone.mchandy.accept")
                         + "   [" + decline + "] " + I18n.get("phone.mchandy.decline");
                 accent = 0xFF34C759;

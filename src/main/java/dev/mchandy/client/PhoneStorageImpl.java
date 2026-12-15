@@ -91,14 +91,14 @@ public final class PhoneStorageImpl {
         try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
             JsonElement el = JsonParser.parseReader(r);
             if (el.isJsonObject()) return el.getAsJsonObject();
-            LOG.warn("MC-Handy: App-Daten {} sind kein JSON-Objekt", f);
+            LOG.warn("Blockphone: app data {} is not a JSON object", f);
         } catch (Exception e) {
-            LOG.warn("MC-Handy: App-Daten {} konnten nicht gelesen werden", f, e);
+            LOG.warn("Blockphone: could not read app data {}", f, e);
         }
         try { // unlesbare Datei aufheben statt ueberschreiben
             Files.copy(f, f.resolveSibling(f.getFileName() + ".kaputt"), StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Sicherung von {} ging nicht", f, e);
+            LOG.warn("Blockphone: could not back up {}", f, e);
         }
         return new JsonObject();
     }
@@ -114,7 +114,7 @@ public final class PhoneStorageImpl {
             }
             Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
-            LOG.warn("MC-Handy: App-Daten {} konnten nicht gespeichert werden", f, e);
+            LOG.warn("Blockphone: could not save app data {}", f, e);
         }
     }
 }

@@ -113,7 +113,7 @@ public final class PhoneSettings {
                 JsonElement el = JsonParser.parseReader(r);
                 if (el.isJsonObject()) values = el.getAsJsonObject();
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Einstellungen konnten nicht geladen werden ({})", f, e);
+                LOG.warn("Blockphone: could not load settings ({})", f, e);
             }
         }
         return values;
@@ -137,7 +137,7 @@ public final class PhoneSettings {
                 GSON.toJson(values(), w);
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Einstellungen konnten nicht gespeichert werden ({})", f, e);
+            LOG.warn("Blockphone: could not save settings ({})", f, e);
         }
     }
 }

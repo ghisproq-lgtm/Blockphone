@@ -11,6 +11,7 @@ import dev.mchandy.client.radar.SharedLocations.Friend;
 import dev.mchandy.client.radar.SharedLocations.Location;
 import dev.mchandy.client.radar.SharedLocations.Sharing;
 import dev.mchandy.net.RadarPayloads;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -48,12 +49,12 @@ public class RadarApp extends PhoneAppScreen {
     private static final long MINUTE = 60_000, HOUR = 60 * MINUTE;
 
     private static final List<Choice> CHOICES = List.of(
-            new Choice("15 Minuten", 15 * MINUTE),
-            new Choice("1 Stunde", HOUR),
-            new Choice("6 Stunden", 6 * HOUR),
-            new Choice("Bis Mitternacht", SharedLocations::untilMidnight),
-            new Choice("1 Tag", 24 * HOUR),
-            new Choice("Live, bis ich stoppe", RadarPayloads.LIVE));
+            new Choice("radar.mchandy.dur_15m", 15 * MINUTE),
+            new Choice("radar.mchandy.dur_1h", HOUR),
+            new Choice("radar.mchandy.dur_6h", 6 * HOUR),
+            new Choice("radar.mchandy.dur_midnight", SharedLocations::untilMidnight),
+            new Choice("radar.mchandy.dur_1d", 24 * HOUR),
+            new Choice("radar.mchandy.dur_live", RadarPayloads.LIVE));
 
     private enum Page { LIST, DETAIL, PICK, DURATION }
 
@@ -142,8 +143,8 @@ public class RadarApp extends PhoneAppScreen {
         return switch (page) {
             case LIST -> Component.literal("Radar");
             case DETAIL -> Component.literal(PhoneUi.fit(selectedName, width - 70));
-            case PICK -> Component.literal("Teilen mit ...");
-            case DURATION -> Component.literal("Wie lange?");
+            case PICK -> Component.translatable("radar.mchandy.share_with_title");
+            case DURATION -> Component.translatable("radar.mchandy.how_long");
         };
     }
 
@@ -175,7 +176,7 @@ public class RadarApp extends PhoneAppScreen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (!SharedLocations.serverSupports()) {
-            PhoneUi.text(g, Component.literal("Dieser Server hat die Radar-App nicht."), x + 8, y + 20, width - 16, PhoneUi.TEXT_GREY);
+            PhoneUi.text(g, Component.translatable("radar.mchandy.no_server"), x + 8, y + 20, width - 16, PhoneUi.TEXT_GREY);
             return;
         }
         switch (page) {
@@ -215,15 +216,15 @@ public class RadarApp extends PhoneAppScreen {
         PhoneUi.roundedRect(g, x + 6, y + 4, right() - 6, y + 18, 5, SEGMENT_BG);
         int sel = mineTab ? x + 6 + half : x + 6;
         PhoneUi.roundedRect(g, sel + 1, y + 5, sel + half - 1, y + 17, 4, PhoneUi.WHITE);
-        center(g, "Freunde", x + 6 + half / 2, y + 7, mineTab ? PhoneUi.TEXT_GREY : PhoneUi.TEXT);
-        center(g, "Ich teile", x + 6 + half + half / 2, y + 7, mineTab ? PhoneUi.TEXT : PhoneUi.TEXT_GREY);
+        center(g, I18n.get("radar.mchandy.tab_friends"), x + 6 + half / 2, y + 7, mineTab ? PhoneUi.TEXT_GREY : PhoneUi.TEXT);
+        center(g, I18n.get("radar.mchandy.tab_mine"), x + 6 + half + half / 2, y + 7, mineTab ? PhoneUi.TEXT : PhoneUi.TEXT_GREY);
 
         int top = listTop(), bot = listBottom();
         List<?> rows = mineTab ? SharedLocations.sharing() : SharedLocations.friends();
         clampScroll(rows.size() * ROW_H, bot - top);
         if (rows.isEmpty()) {
-            String empty = mineTab ? "Du teilst deinen Standort gerade mit niemandem."
-                    : "Noch teilt niemand den Standort mit dir.";
+            String empty = mineTab ? I18n.get("radar.mchandy.empty_mine")
+                    : I18n.get("radar.mchandy.empty_friends");
             PhoneUi.text(g, Component.literal(empty), x + 10, top + 20, width - 20, PhoneUi.TEXT_GREY);
         }
         enableScissor(g, x, top, right(), bot);
@@ -237,7 +238,7 @@ public class RadarApp extends PhoneAppScreen {
         disableScissor(g);
 
         boolean hover = inside(mouseX, mouseY, x + 6, bottom() - 20, width - 12, 16);
-        PhoneUi.button(g, x + 6, bottom() - 20, width - 12, 16, "+ Standort teilen", TEAL, hover);
+        PhoneUi.button(g, x + 6, bottom() - 20, width - 12, 16, I18n.get("radar.mchandy.share_button"), TEAL, hover);
     }
 
     private void renderFriendRow(GuiGraphics g, Friend f, int ry, boolean hover, float partialTick) {
@@ -251,13 +252,13 @@ public class RadarApp extends PhoneAppScreen {
         int nameColor = f.hidden() ? PhoneUi.TEXT_GREY : PhoneUi.TEXT;
         g.drawString(font, PhoneUi.fit(f.name(), width - 44), x + 22, ry + 3, nameColor, false);
         String sub;
-        if (f.hidden()) sub = "ausgeblendet";
-        else if (loc == null) sub = "Ort noch unbekannt";
-        else if (!loc.online()) sub = "offline, vor " + SharedLocations.formatDuration(SharedLocations.now() - loc.updated());
+        if (f.hidden()) sub = I18n.get("radar.mchandy.hidden_lower");
+        else if (loc == null) sub = I18n.get("radar.mchandy.unknown_place");
+        else if (!loc.online()) sub = I18n.get("radar.mchandy.offline_ago", SharedLocations.formatDuration(SharedLocations.now() - loc.updated()));
         else {
             double d = SharedLocations.distance(loc);
-            sub = d < 0 ? "im " + SharedLocations.dimensionName(loc.dimension()) : SharedLocations.formatDistance(d);
-            sub += f.live() ? " · Live" : " · noch " + SharedLocations.formatDuration(f.end() - SharedLocations.now());
+            sub = d < 0 ? I18n.get("radar.mchandy.in_dim", SharedLocations.dimensionName(loc.dimension())) : SharedLocations.formatDistance(d);
+            sub += " · " + (f.live() ? I18n.get("radar.mchandy.live") : I18n.get("radar.mchandy.left", SharedLocations.formatDuration(f.end() - SharedLocations.now())));
         }
         g.drawString(font, PhoneUi.fit(sub, width - 44), x + 22, ry + 13, PhoneUi.TEXT_GREY, false);
         if (loc != null && !f.hidden()) {
@@ -272,11 +273,11 @@ public class RadarApp extends PhoneAppScreen {
         PhoneUi.row(g, x, ry, right(), ROW_H, hover);
         head(g, s.player(), x + 4, ry + 5, 14);
         g.drawString(font, PhoneUi.fit(s.name(), width - 66), x + 22, ry + 3, PhoneUi.TEXT, false);
-        String sub = s.live() ? "Live" : "noch " + SharedLocations.formatDuration(s.end() - SharedLocations.now());
+        String sub = s.live() ? I18n.get("radar.mchandy.live") : I18n.get("radar.mchandy.left", SharedLocations.formatDuration(s.end() - SharedLocations.now()));
         if (!s.online()) sub += " · offline";
         g.drawString(font, PhoneUi.fit(sub, width - 66), x + 22, ry + 13, PhoneUi.TEXT_GREY, false);
         int bx = right() - 36, by = ry + 6;
-        PhoneUi.button(g, bx, by, 32, 12, "Stopp", PhoneUi.RED, inside(mouseX, mouseY, bx, by, 32, 12));
+        PhoneUi.button(g, bx, by, 32, 12, I18n.get("radar.mchandy.stop"), PhoneUi.RED, inside(mouseX, mouseY, bx, by, 32, 12));
     }
 
     private boolean clickList(double mx, double my) {
@@ -334,12 +335,12 @@ public class RadarApp extends PhoneAppScreen {
         ty += 10;
         String status;
         int statusColor = PhoneUi.TEXT_GREY;
-        if (f.hidden()) status = "Ausgeblendet";
-        else if (loc == null) status = "Ort noch unbekannt";
+        if (f.hidden()) status = I18n.get("radar.mchandy.hidden");
+        else if (loc == null) status = I18n.get("radar.mchandy.unknown_place");
         else if (loc.online()) {
-            status = "Live";
+            status = I18n.get("radar.mchandy.live");
             statusColor = TEAL;
-        } else status = "Offline, zuletzt gesehen";
+        } else status = I18n.get("radar.mchandy.last_seen");
         center(g, status, cx, ty, statusColor);
         ty += 12;
 
@@ -355,20 +356,20 @@ public class RadarApp extends PhoneAppScreen {
             else PhoneUi.circle(g, cx, ccy, 5, col);
             ty += 2 * r + 3;
             double d = SharedLocations.distance(loc);
-            String dist = d < 0 ? "im " + SharedLocations.dimensionName(loc.dimension())
-                    : d < 3 ? "Direkt hier" : SharedLocations.formatDistance(d) + " entfernt";
+            String dist = d < 0 ? I18n.get("radar.mchandy.in_dim", SharedLocations.dimensionName(loc.dimension()))
+                    : d < 3 ? I18n.get("radar.mchandy.right_here") : I18n.get("radar.mchandy.away", SharedLocations.formatDistance(d));
             center(g, dist, cx, ty, PhoneUi.TEXT);
             ty += 12;
 
             int lx = x + 8;
-            g.drawString(font, "Ort: " + SharedLocations.dimensionName(loc.dimension()), lx, ty, PhoneUi.TEXT_GREY, false);
+            g.drawString(font, I18n.get("radar.mchandy.place", SharedLocations.dimensionName(loc.dimension())), lx, ty, PhoneUi.TEXT_GREY, false);
             ty += 10;
             g.drawString(font, PhoneUi.fit(String.format("X %d  Y %d  Z %d",
                     Math.round(loc.x()), Math.round(loc.y()), Math.round(loc.z())), width - 16), lx, ty, PhoneUi.TEXT, false);
             ty += 10;
-            String updated = loc.online() ? "gerade eben"
-                    : "vor " + SharedLocations.formatDuration(SharedLocations.now() - loc.updated());
-            g.drawString(font, PhoneUi.fit("Stand: " + updated, width - 16), lx, ty, PhoneUi.TEXT_GREY, false);
+            String updated = loc.online() ? I18n.get("radar.mchandy.just_now")
+                    : I18n.get("radar.mchandy.ago", SharedLocations.formatDuration(SharedLocations.now() - loc.updated()));
+            g.drawString(font, PhoneUi.fit(I18n.get("radar.mchandy.updated", updated), width - 16), lx, ty, PhoneUi.TEXT_GREY, false);
             ty += 10;
             if (!loc.online()) {
                 g.drawString(font, PhoneUi.fit("(" + SharedLocations.formatClock(loc.updated()) + ")", width - 16),
@@ -377,13 +378,13 @@ public class RadarApp extends PhoneAppScreen {
             }
         } else {
             ty += 8;
-            PhoneUi.text(g, Component.literal(f.hidden()
-                    ? "Du siehst den Standort nicht, bis du ihn wieder einblendest."
-                    : "Der Ort kommt, sobald die Person online ist."), x + 8, ty, width - 16, PhoneUi.TEXT_GREY);
+            PhoneUi.text(g, Component.translatable(f.hidden()
+                    ? "radar.mchandy.hidden_info"
+                    : "radar.mchandy.waiting_info"), x + 8, ty, width - 16, PhoneUi.TEXT_GREY);
             ty += 34;
         }
-        String left = f.live() ? "Teilt: Live, bis gestoppt"
-                : "Teilt noch " + SharedLocations.formatDuration(f.end() - SharedLocations.now());
+        String left = f.live() ? I18n.get("radar.mchandy.sharing_live")
+                : I18n.get("radar.mchandy.sharing_left", SharedLocations.formatDuration(f.end() - SharedLocations.now()));
         g.drawString(font, PhoneUi.fit(left, width - 16), x + 8, ty, PhoneUi.TEXT_GREY, false);
 
         for (DetailButton b : detailButtons(f)) {
@@ -397,21 +398,21 @@ public class RadarApp extends PhoneAppScreen {
         List<DetailButton> list = new ArrayList<>();
         int bw = (width - 16) / 2;
         int by = bottom() - 18;
-        list.add(new DetailButton(x + 6, by, bw, f.hidden() ? "Einblenden" : "Ausblenden", PhoneUi.GREY,
+        list.add(new DetailButton(x + 6, by, bw, f.hidden() ? I18n.get("radar.mchandy.show") : I18n.get("radar.mchandy.hide"), PhoneUi.GREY,
                 () -> SharedLocations.setHidden(f.player(), !f.hidden())));
-        list.add(new DetailButton(x + 10 + bw, by, bw, "Ablehnen", PhoneUi.RED, () -> {
+        list.add(new DetailButton(x + 10 + bw, by, bw, I18n.get("radar.mchandy.decline"), PhoneUi.RED, () -> {
             SharedLocations.decline(f.player());
             show(Page.LIST);
         }));
         by -= 17;
         if (SharedLocations.hasMap() && f.location() != null && !f.hidden()) {
             Location loc = f.location();
-            list.add(new DetailButton(x + 6, by, width - 12, "Auf Karte zeigen", PhoneUi.BLUE,
+            list.add(new DetailButton(x + 6, by, width - 12, I18n.get("radar.mchandy.show_on_map"), PhoneUi.BLUE,
                     () -> SharedLocations.showOnMap(loc)));
             by -= 17;
         }
         if (SharedLocations.sharingWith(f.player()) == null) {
-            list.add(new DetailButton(x + 6, by, width - 12, "Meinen Standort teilen", TEAL, () -> {
+            list.add(new DetailButton(x + 6, by, width - 12, I18n.get("radar.mchandy.share_mine"), TEAL, () -> {
                 durationBack = Page.DETAIL;
                 page = Page.DURATION;
             }));
@@ -447,7 +448,7 @@ public class RadarApp extends PhoneAppScreen {
         List<PlayerInfo> list = others();
         int top = y + 4, bot = bottom();
         if (list.isEmpty()) {
-            PhoneUi.text(g, Component.literal("Gerade ist niemand sonst online."), x + 10, top + 20, width - 20, PhoneUi.TEXT_GREY);
+            PhoneUi.text(g, Component.translatable("radar.mchandy.nobody_online"), x + 10, top + 20, width - 20, PhoneUi.TEXT_GREY);
             return;
         }
         clampScroll(list.size() * ROW_H, bot - top);
@@ -459,8 +460,8 @@ public class RadarApp extends PhoneAppScreen {
             PlayerFaceRenderer.draw(g, info.getSkin(), x + 4, ry + 5, 14);
             g.drawString(font, PhoneUi.fit(info.getProfile().getName(), width - 30), x + 22, ry + 3, PhoneUi.TEXT, false);
             Sharing s = SharedLocations.sharingWith(info.getProfile().getId());
-            String sub = s == null ? "Antippen zum Teilen"
-                    : s.live() ? "teilst du schon (Live)" : "teilst du schon";
+            String sub = s == null ? I18n.get("radar.mchandy.tap_to_share")
+                    : s.live() ? I18n.get("radar.mchandy.already_live") : I18n.get("radar.mchandy.already");
             g.drawString(font, PhoneUi.fit(sub, width - 30), x + 22, ry + 13, PhoneUi.TEXT_GREY, false);
             ry += ROW_H;
         }
@@ -485,21 +486,21 @@ public class RadarApp extends PhoneAppScreen {
     private int choiceTop() { return y + 18; }
 
     private void renderDuration(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, PhoneUi.fit("Mit " + selectedName + " teilen:", width - 12), x + 6, y + 5, PhoneUi.TEXT, false);
+        g.drawString(font, PhoneUi.fit(I18n.get("radar.mchandy.share_with", selectedName), width - 12), x + 6, y + 5, PhoneUi.TEXT, false);
         int ry = choiceTop();
         for (Choice c : CHOICES) {
             boolean hover = inside(mouseX, mouseY, x, ry, width, 18);
             PhoneUi.row(g, x, ry, right(), 18, hover);
             boolean live = c.duration() == RadarPayloads.LIVE;
-            g.drawString(font, PhoneUi.fit(c.label(), width - 14), x + 8, ry + 5, live ? TEAL : PhoneUi.TEXT, false);
+            g.drawString(font, PhoneUi.fit(I18n.get(c.label()), width - 14), x + 8, ry + 5, live ? TEAL : PhoneUi.TEXT, false);
             ry += 18;
         }
-        PhoneUi.text(g, Component.literal("Echte Zeit, läuft auch weiter, wenn du nicht spielst."),
+        PhoneUi.text(g, Component.translatable("radar.mchandy.real_time"),
                 x + 8, ry + 6, width - 16, PhoneUi.TEXT_GREY);
         Sharing s = SharedLocations.sharingWith(selected);
         if (s != null) {
             int by = bottom() - 20;
-            PhoneUi.button(g, x + 6, by, width - 12, 16, "Teilen beenden", PhoneUi.RED,
+            PhoneUi.button(g, x + 6, by, width - 12, 16, I18n.get("radar.mchandy.stop_sharing"), PhoneUi.RED,
                     inside(mouseX, mouseY, x + 6, by, width - 12, 16));
         }
     }

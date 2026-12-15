@@ -73,7 +73,7 @@ public final class PrivacyPayloads {
                 },
                 buf -> {
                     int n = buf.readVarInt();
-                    if (n < 0 || n > MAX_BLOCKED) throw new io.netty.handler.codec.DecoderException("MC-Handy: zu viele Eintraege: " + n);
+                    if (n < 0 || n > MAX_BLOCKED) throw new io.netty.handler.codec.DecoderException("Blockphone: too many entries: " + n);
                     List<Blocked> list = new ArrayList<>(n);
                     for (int i = 0; i < n; i++) list.add(new Blocked(buf.readUUID(), buf.readUtf(32)));
                     return new BlockList(list);

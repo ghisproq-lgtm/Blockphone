@@ -39,6 +39,6 @@ run/
 repo/
 !**/src/**/repo/
 
-### Testordner und Export ###
+### Test folders and export ###
 run*/
 .mchandy-export

@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 enumExtensions="META-INF/enumextensions.json"
 description='''
-Ein Handy-Item im iOS-Stil fuer Videoanrufe mit Freunden auf dem Server.
+A phone for Minecraft: video calls with a live picture, messages, camera, maps, location sharing, photo posts and games. Other mods can add their own apps.
 '''
 
 [[dependencies.${mod_id}]]
@@ -25,8 +25,8 @@ Ein Handy-Item im iOS-Stil fuer Videoanrufe mit Freunden auf dem Server.
     ordering="NONE"
     side="BOTH"
 
-# Optional: Xaero's Minimap / World Map. Markierungen der Handy-Karte erscheinen dort,
-# Xaero-Wegpunkte auf der Handy-Karte. Ohne Xaero laeuft alles wie sonst.
+# Optional: Xaero's Minimap / World Map. Phone map markers show up there,
+# Xaero waypoints show up on the phone map. Without Xaero everything works as usual.
 [[dependencies.${mod_id}]]
     modId="xaerominimap"
     type="optional"
@@ -41,7 +41,7 @@ Ein Handy-Item im iOS-Stil fuer Videoanrufe mit Freunden auf dem Server.
     ordering="NONE"
     side="CLIENT"
 
-# Optional: mit Simple Voice Chat hoeren sich die Partner im Anruf
+# Optional: with Simple Voice Chat, people in a call can hear each other
 [[dependencies.${mod_id}]]
     modId="voicechat"
     type="optional"

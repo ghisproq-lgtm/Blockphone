@@ -20,6 +20,8 @@ public class TripodBlockEntity extends BlockEntity {
     private ItemStack phone = ItemStack.EMPTY;
     private UUID owner;
     private String ownerName = "";
+    /** Richtung der Beine (0..15 wie ROTATION), fest seit dem Aufstellen. Gedreht wird danach nur der Kopf. -1 = wie der Kopf. */
+    private int legRot = -1;
 
     public TripodBlockEntity(BlockPos pos, BlockState state) {
         super(Tripods.TRIPOD_BE.get(), pos, state);
@@ -39,6 +41,21 @@ public class TripodBlockEntity extends BlockEntity {
 
     public String ownerName() {
         return ownerName;
+    }
+
+    /** Blickrichtung der Beine in Grad. */
+    public float legYaw() {
+        return legRot < 0 ? TripodBlock.yaw(getBlockState())
+                : net.minecraft.world.level.block.state.properties.RotationSegment.convertToDegrees(legRot);
+    }
+
+    boolean legYawUnset() {
+        return legRot < 0;
+    }
+
+    void setLegRot(int rot) {
+        legRot = rot;
+        setChanged();
     }
 
     void put(ItemStack stack, UUID owner, String ownerName) {
@@ -68,6 +85,7 @@ public class TripodBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (legRot >= 0) tag.putInt("LegRot", legRot);
         if (hasPhone()) {
             tag.put("Phone", phone.save(registries));
             tag.putUUID("Owner", owner);
@@ -78,6 +96,7 @@ public class TripodBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        legRot = tag.contains("LegRot") ? tag.getInt("LegRot") : -1;
         if (tag.contains("Phone") && tag.hasUUID("Owner")) {
             phone = ItemStack.parseOptional(registries, tag.getCompound("Phone"));
             owner = tag.getUUID("Owner");

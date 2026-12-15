@@ -2,6 +2,14 @@
 
 Newest first. The server and all players need the same version.
 
+## 0.3.9
+- New name: **Blockphone**. The internal ID is still `mchandy`, so worlds and settings keep working.
+- The call app is now called **Video Call**.
+
+## 0.3.8
+- The Radar and Games apps are now in English and German, depending on your game language.
+- Log messages and the comments in the config files are in English.
+
 ## 0.3.4
 - The key settings now show the new name too.
 

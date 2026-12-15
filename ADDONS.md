@@ -221,7 +221,7 @@ public Component title() {
 
 Everything that several players share, or that nobody should be able to cheat, has to run on the server.
 
-- **Just tell the player something:** `PhoneServerApi.notify(player, APP_ID, "Bank", "You received 50 emeralds")`. You do not need your own packets for that.
+- **Just tell the player something:** `PhoneServerApi.notify(player, APP_ID, "Bank", "You received 50 emeralds")`. You do not need your own packets for that. If the text is a key from your language file (for example `"bank.myaddon.received"`), the phone shows it in the player's language.
 - **Send data back and forth:** use your own NeoForge packets (`RegisterPayloadHandlersEvent`) in your addon:
 
 ```java
@@ -278,11 +278,11 @@ Log messages of the phone are in German, the important ones are listed here.
 
 | Problem | Reason |
 | --- | --- |
-| The app is missing on the phone | `RegisterPhoneAppsEvent` never reached you: check `@EventBusSubscriber(modid = …, value = Dist.CLIENT)` and `static`. The log says "App … angemeldet" when it worked |
-| The game does not start: "ist schon angemeldet" | two apps with the same ID |
+| The app is missing on the phone | `RegisterPhoneAppsEvent` never reached you: check `@EventBusSubscriber(modid = …, value = Dist.CLIENT)` and `static`. The log says "app … registered" when it worked |
+| The game does not start: "is already registered" | two apps with the same ID |
 | The server crashes at startup | client class used in shared code. Use `PhoneApp…` only in classes with `Dist.CLIENT` |
 | The icon is labelled `app.myaddon.xy` | the translation is missing in `lang/en_us.json` |
-| "App … ist abgestuerzt" | the exact error is in the log (`latest.log`) |
+| "app … crashed" | the exact error is in the log (`latest.log`) |
 | Typed text is gone after resizing the window | restore the old text in `init()`, see the notes app |
 | `dev.mchandy:mchandy` not found | run `gradlew publishToMavenLocal` in the phone project or put the jar into `libs/` |
 

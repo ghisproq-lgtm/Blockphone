@@ -280,7 +280,7 @@ public final class FeedManager {
             try {
                 return Files.size(f) <= FeedPayloads.MAX_BYTES ? Files.readAllBytes(f) : null;
             } catch (IOException e) {
-                LOG.warn("MC-Handy: Blockfeed-Bild {} fehlt", f);
+                LOG.warn("Blockphone: Blockfeed image {} is missing", f);
                 return null;
             }
         }, Util.ioPool()).thenAcceptAsync(jpeg -> {
@@ -348,7 +348,7 @@ public final class FeedManager {
                 Files.write(small, thumb);
                 return true;
             } catch (IOException e) {
-                LOG.warn("MC-Handy: Blockfeed-Bild konnte nicht gespeichert werden ({})", big, e);
+                LOG.warn("Blockphone: could not save Blockfeed image ({})", big, e);
                 return false;
             }
         }, Util.ioPool()).thenAcceptAsync(ok -> {
@@ -452,7 +452,7 @@ public final class FeedManager {
                 Files.deleteIfExists(big);
                 Files.deleteIfExists(small);
             } catch (IOException e) {
-                LOG.warn("MC-Handy: Blockfeed-Bild konnte nicht geloescht werden ({})", big, e);
+                LOG.warn("Blockphone: could not delete Blockfeed image ({})", big, e);
             }
         });
     }

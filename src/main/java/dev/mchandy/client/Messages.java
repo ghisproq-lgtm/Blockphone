@@ -191,7 +191,7 @@ public final class Messages {
                 if (jpeg.length <= maxBytes) return jpeg;
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Foto konnte nicht verschickt werden ({})", file, e);
+            LOG.warn("Blockphone: could not send photo ({})", file, e);
         }
         return null;
     }
@@ -246,7 +246,7 @@ public final class Messages {
                 reader.dispose();
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: empfangenes Foto konnte nicht gespeichert werden", e);
+            LOG.warn("Blockphone: could not save received photo", e);
             return null;
         }
     }
@@ -280,7 +280,7 @@ public final class Messages {
                 Map<String, Chat> loaded = GSON.fromJson(r, t);
                 if (loaded != null) chats = new LinkedHashMap<>(loaded);
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Nachrichten konnten nicht geladen werden ({})", file, e);
+                LOG.warn("Blockphone: could not load messages ({})", file, e);
             }
         }
     }
@@ -293,7 +293,7 @@ public final class Messages {
                 GSON.toJson(chats, w);
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Nachrichten konnten nicht gespeichert werden", e);
+            LOG.warn("Blockphone: could not save messages", e);
         }
     }
 

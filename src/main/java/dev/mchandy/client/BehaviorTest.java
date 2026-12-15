@@ -138,7 +138,7 @@ final class BehaviorTest {
             try {
                 Files.write(mc.gameDirectory.toPath().resolve("handy-verhalten-test.txt"), RESULTS, StandardCharsets.UTF_8);
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Testergebnis nicht gespeichert", e);
+                LOG.warn("Blockphone: Testergebnis nicht gespeichert", e);
             }
         }
         if (ticks == 510) mc.stop();
@@ -190,7 +190,7 @@ final class BehaviorTest {
         synchronized (RESULTS) {
             RESULTS.add(line);
         }
-        LOG.info("MC-Handy Verhaltenstest: {}", line);
+        LOG.info("Blockphone Verhaltenstest: {}", line);
     }
 
     private static void cmd(IntegratedServer server, String command) {

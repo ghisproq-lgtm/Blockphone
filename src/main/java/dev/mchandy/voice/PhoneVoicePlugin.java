@@ -40,7 +40,7 @@ public class PhoneVoicePlugin implements VoicechatPlugin {
     @Override
     public void registerEvents(EventRegistration registration) {
         registration.registerEvent(MicrophonePacketEvent.class, this::onMicrophone);
-        LOGGER.info("MC-Handy: Ton im Anruf ueber Simple Voice Chat aktiv");
+        LOGGER.info("Blockphone: call audio via Simple Voice Chat active");
     }
 
     private void onMicrophone(MicrophonePacketEvent event) {

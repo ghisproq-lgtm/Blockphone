@@ -29,19 +29,19 @@ public final class MCHandyConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("Handy-Kamera (Videoanruf)").push("camera");
-        VIDEO_QUALITY = b.comment("Aufloesung des Kamerabilds: LOW = 128x256, MEDIUM = 240x480, HIGH = 360x720",
-                        "(hoeher = schaerfer, braucht mehr Upload: etwa 0,1 / 0,25 / 0,5 MB pro Sekunde)")
+        b.comment("Phone camera (video call)").push("camera");
+        VIDEO_QUALITY = b.comment("Camera image resolution: LOW = 128x256, MEDIUM = 240x480, HIGH = 360x720",
+                        "(higher = sharper, needs more upload: about 0.1 / 0.25 / 0.5 MB per second)")
                 .defineEnum("quality", Quality.MEDIUM);
-        VIDEO_FPS = b.comment("Bilder pro Sekunde fuer die Kamera").defineInRange("fps", 10, 1, 20);
-        JPEG_QUALITY = b.comment("JPEG-Qualitaet 0.1 bis 1.0 (kleiner = weniger Daten)").defineInRange("jpegQuality", 0.6, 0.1, 1.0);
-        SEND_VIDEO = b.comment("Eigenes Kamerabild an den Gespraechspartner senden").define("sendVideo", true);
-        FRONT_FOV = b.comment("Sichtfeld (senkrecht, Grad) der Frontkamera - gross = Weitwinkel").defineInRange("frontCameraFov", 100, 60, 130);
-        BACK_FOV = b.comment("Sichtfeld (senkrecht, Grad) der Rueckkamera").defineInRange("backCameraFov", 90, 60, 130);
+        VIDEO_FPS = b.comment("Frames per second for the camera").defineInRange("fps", 10, 1, 20);
+        JPEG_QUALITY = b.comment("JPEG quality 0.1 to 1.0 (lower = less data)").defineInRange("jpegQuality", 0.6, 0.1, 1.0);
+        SEND_VIDEO = b.comment("Send your own camera image to the other person").define("sendVideo", true);
+        FRONT_FOV = b.comment("Field of view (vertical, degrees) of the front camera - large = wide angle").defineInRange("frontCameraFov", 100, 60, 130);
+        BACK_FOV = b.comment("Field of view (vertical, degrees) of the back camera").defineInRange("backCameraFov", 90, 60, 130);
         b.pop();
-        b.comment("Handy-Bildschirm").push("screen");
-        SHARP_SCREEN = b.comment("Scharfer Handy-Bildschirm im Minecraft-Stil: jeder Handy-Pixel wird zu ganzen Bildpunkten",
-                        "(keine ungleich breiten Pixel, nichts weichgezeichnet). false = wie frueher")
+        b.comment("Phone screen").push("screen");
+        SHARP_SCREEN = b.comment("Sharp phone screen in Minecraft style: every phone pixel becomes whole screen pixels",
+                        "(no uneven pixels, nothing blurred). false = old behavior")
                 .define("sharpScreen", true);
         b.pop();
         CLIENT_SPEC = b.build();
@@ -56,15 +56,15 @@ public final class MCHandyConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.comment("Verhalten des Handys auf dem Server").push("phone");
-        KEEP_PHONE_ON_DEATH = b.comment("Beim Sterben behaelt man das Handy (faellt nicht auf den Boden, ist nach dem Respawn wieder da)")
+        b.comment("Phone behavior on the server").push("phone");
+        KEEP_PHONE_ON_DEATH = b.comment("Players keep their phone when they die (it does not drop, it is back after respawning)")
                 .define("keepPhoneOnDeath", true);
-        LOCATOR_BAR = b.comment("Locator Bar (Leiste ueber der Schnellleiste mit der Richtung zu anderen Spielern) fuer alle.",
-                        "false = normal aus. Teilt jemand in der Radar-App seinen Standort mit dir, siehst nur du sie,",
-                        "        nur mit dieser Person und nur solange das Teilen laeuft.",
-                        "true  = jeder sieht immer alle Spieler in seiner Dimension, auch ohne Teilen")
+        LOCATOR_BAR = b.comment("Locator Bar (bar above the hotbar showing the direction to other players) for everyone.",
+                        "false = normally off. If someone shares their location with you in the Radar app, only you see it,",
+                        "        only with that person and only while sharing is on.",
+                        "true  = everyone always sees all players in their dimension, even without sharing")
                 .define("locatorBar", false);
-        BLOCKFEED = b.comment("Blockfeed (Fotos posten, Herzen, Kommentare). false = fuer alle aus, vorhandene Beitraege bleiben gespeichert")
+        BLOCKFEED = b.comment("Blockfeed (post photos, hearts, comments). false = off for everyone, existing posts stay saved")
                 .define("blockfeed", true);
         b.pop();
         SERVER_SPEC = b.build();

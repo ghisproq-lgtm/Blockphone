@@ -5,6 +5,7 @@ import dev.mchandy.MCHandy;
 import dev.mchandy.api.client.PhoneApp;
 import dev.mchandy.api.client.PhoneUi;
 import dev.mchandy.api.client.RegisterPhoneAppsEvent;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -34,15 +35,15 @@ public final class PhoneAppsImpl {
     public static void setup() {
         BuiltinApps.register();
         ModLoader.postEventWrapContainerInModOrder(new RegisterPhoneAppsEvent());
-        LOGGER.info("MC-Handy: {} Apps auf dem Handy", APPS.size());
+        LOGGER.info("Blockphone: {} apps on the phone", APPS.size());
     }
 
     public static synchronized void register(PhoneApp app) {
         if (APPS.containsKey(app.id())) {
-            throw new IllegalArgumentException("Handy-App " + app.id() + " ist schon angemeldet");
+            throw new IllegalArgumentException("Phone app " + app.id() + " is already registered");
         }
         APPS.put(app.id(), app);
-        if (!app.id().getNamespace().equals(MCHandy.MOD_ID)) LOGGER.info("MC-Handy: App {} angemeldet", app.id());
+        if (!app.id().getNamespace().equals(MCHandy.MOD_ID)) LOGGER.info("Blockphone: app {} registered", app.id());
     }
 
     public static synchronized PhoneApp get(ResourceLocation id) {
@@ -89,9 +90,11 @@ public final class PhoneAppsImpl {
         return Minecraft.getInstance().screen instanceof PhoneScreen ps && id.equals(ps.openAppId());
     }
 
-    public static void notify(ResourceLocation appId, String title, String text) {
+    public static void notify(ResourceLocation appId, String title, String rawText) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
+            // Server-Apps duerfen einen Schluessel aus der Sprachdatei schicken, dann in der Sprache des Spielers
+            String text = rawText != null && I18n.exists(rawText) ? I18n.get(rawText) : rawText;
             PhoneApp app = get(appId);
             String appName = app != null ? app.name().getString() : appId.getPath();
             int color = app != null ? app.color() : PhoneUi.GREY;

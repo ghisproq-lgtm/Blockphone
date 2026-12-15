@@ -248,7 +248,7 @@ public final class MCHandyClient {
                     .executes(ctx -> handyTest("Steve"))
                     .then(Commands.literal("clear").executes(ctx -> {
                         PhoneNotifications.clear();
-                        feedback("MC-Handy: Mitteilungen geleert");
+                        feedback("Blockphone: notifications cleared");
                         return 1;
                     }))
                     .then(Commands.argument("name", StringArgumentType.word())
@@ -260,7 +260,7 @@ public final class MCHandyClient {
         public static void registerShotCommand(RegisterClientCommandsEvent event) {
             event.getDispatcher().register(Commands.literal("handyshot").executes(ctx -> {
                 SelfieCamera.requestShots();
-                feedback("MC-Handy: Testbilder kommen gleich (screenshots/handyshot-*.png)");
+                feedback("Blockphone: test images coming (screenshots/handyshot-*.png)");
                 return 1;
             }));
         }
@@ -308,8 +308,8 @@ public final class MCHandyClient {
         }
 
         private static int handyTest(String name) {
-            PhoneNotifications.message(name, "Hey, bist du online? Lass mal FaceTime machen!");
-            feedback("MC-Handy: Test-Nachricht von " + name);
+            PhoneNotifications.message(name, "Hey, are you online? Let's have a video call!");
+            feedback("Blockphone: test message from " + name);
             return 1;
         }
 

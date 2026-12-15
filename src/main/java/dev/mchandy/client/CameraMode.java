@@ -277,7 +277,7 @@ public final class CameraMode {
             photo = new NativeImage(w, h, false);
             screen.copyRect(photo, (screen.getWidth() - w) / 2, 0, 0, 0, w, h, false, false);
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Foto konnte nicht aufgenommen werden", e);
+            LOG.warn("Blockphone: could not take photo", e);
             return;
         }
         File file = Photos.newFile();
@@ -289,9 +289,9 @@ public final class CameraMode {
         Util.ioPool().execute(() -> {
             try {
                 photo.writeToFile(file);
-                LOG.info("MC-Handy: Foto gespeichert: {}", file.getAbsolutePath());
+                LOG.info("Blockphone: photo saved: {}", file.getAbsolutePath());
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Foto konnte nicht gespeichert werden ({})", file, e);
+                LOG.warn("Blockphone: could not save photo ({})", file, e);
             } finally {
                 photo.close();
                 mc.execute(Photos::changed);

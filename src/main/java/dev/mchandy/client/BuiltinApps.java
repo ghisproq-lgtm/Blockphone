@@ -93,7 +93,7 @@ final class BuiltinApps {
 
     static void register() {
         PhoneAppsImpl.register(PhoneApp.builder(FACETIME)
-                .name(Component.literal("FaceTime"))
+                .name(Component.translatable("phone.mchandy.app_call"))
                 .icon(PhoneIcon.pixelArt(PhoneUi.GREEN, FACETIME_ICON, c -> c == '#' ? PhoneUi.WHITE : 0))
                 .action(onPhone(PhoneScreen::showContacts))
                 .order(0)

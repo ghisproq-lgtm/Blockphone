@@ -86,7 +86,7 @@ public final class Photos {
                 try (InputStream in = Files.newInputStream(f.toPath())) {
                     times.load(in);
                 } catch (Exception e) {
-                    LOG.warn("MC-Handy: Foto-Zeiten konnten nicht geladen werden", e);
+                    LOG.warn("Blockphone: could not load photo times", e);
                 }
             }
         }
@@ -114,10 +114,10 @@ public final class Photos {
         try {
             dir().mkdirs();
             try (java.io.OutputStream out = Files.newOutputStream(timesFile().toPath())) {
-                times().store(out, "MC-Handy: Minecraft-Uhrzeit der Fotos");
+                times().store(out, "Blockphone: Minecraft time of the photos");
             }
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Foto-Zeiten konnten nicht gespeichert werden", e);
+            LOG.warn("Blockphone: could not save photo times", e);
         }
     }
 
@@ -177,7 +177,7 @@ public final class Photos {
         try {
             Files.deleteIfExists(f.toPath());
         } catch (Exception e) {
-            LOG.warn("MC-Handy: Foto konnte nicht geloescht werden ({})", f, e);
+            LOG.warn("Blockphone: could not delete photo ({})", f, e);
             return false;
         }
         if (times().remove(f.getName()) != null) saveTimes();
@@ -219,7 +219,7 @@ public final class Photos {
             try (InputStream in = Files.newInputStream(f.toPath()); NativeImage src = NativeImage.read(in)) {
                 return scaleToFit(src, maxW, maxH);
             } catch (Exception e) {
-                LOG.warn("MC-Handy: Foto konnte nicht geladen werden ({})", f, e);
+                LOG.warn("Blockphone: could not load photo ({})", f, e);
                 return null;
             }
         }, Util.backgroundExecutor());

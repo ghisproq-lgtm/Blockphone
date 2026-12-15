@@ -35,6 +35,12 @@ import java.util.UUID;
 public class TripodRenderer implements BlockEntityRenderer<TripodBlockEntity> {
     public static final ModelResourceLocation HEAD_MODEL = ModelResourceLocation.standalone(
             ResourceLocation.fromNamespaceAndPath(MCHandy.MOD_ID, "block/tripod_head"));
+    /** Ein Bein, zeigt nach Sueden (+z); wird dreimal gezeichnet (0, 120, 240 Grad), damit alle gleich stehen. */
+    public static final ModelResourceLocation LEG_MODEL = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(MCHandy.MOD_ID, "block/tripod_leg"));
+    /** Mittelteil (Nabe und Saeule). */
+    public static final ModelResourceLocation BASE_MODEL = ModelResourceLocation.standalone(
+            ResourceLocation.fromNamespaceAndPath(MCHandy.MOD_ID, "block/tripod"));
 
     /** Das Handy ist auf dem Stativ etwas kleiner als das Modell in der Hand. */
     private static final float PHONE_SCALE = 0.8f;
@@ -55,15 +61,7 @@ public class TripodRenderer implements BlockEntityRenderer<TripodBlockEntity> {
         int upLight = be.getLevel() != null
                 ? Math.max(light, LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().above())) : light;
 
-        // Kopf (dreht sich mit)
-        pose.pushPose();
-        pose.translate(0.5f, 0f, 0.5f);
-        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-        pose.translate(-0.5f, 0f, -0.5f);
-        BakedModel head = mc.getModelManager().getModel(HEAD_MODEL);
-        mc.getItemRenderer().renderModelLists(head, net.minecraft.world.item.ItemStack.EMPTY, upLight, overlay, pose,
-                buffers.getBuffer(Sheets.cutoutBlockSheet()));
-        pose.popPose();
+        renderStand(pose, buffers, be.legYaw(), yaw, light, upLight, overlay);
 
         if (!be.hasPhone()) return;
         UUID owner = be.owner();
@@ -96,6 +94,36 @@ public class TripodRenderer implements BlockEntityRenderer<TripodBlockEntity> {
         pose.popPose();
     }
 
+    /** Beine, Mittelteil und Kopf (ohne Handy), gedreht in Blickrichtung. Auch fuer das Item. */
+    static void renderStand(PoseStack pose, MultiBufferSource buffers, float legYaw, float yaw,
+                            int light, int upLight, int overlay) {
+        Minecraft mc = Minecraft.getInstance();
+        VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
+        net.minecraft.world.item.ItemStack none = net.minecraft.world.item.ItemStack.EMPTY;
+        BakedModel leg = mc.getModelManager().getModel(LEG_MODEL);
+        for (int i = 0; i < 3; i++) {
+            pose.pushPose();
+            turn(pose, legYaw + i * 120f);
+            mc.getItemRenderer().renderModelLists(leg, none, light, overlay, pose, vc);
+            pose.popPose();
+        }
+        pose.pushPose();
+        turn(pose, legYaw);
+        mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(BASE_MODEL), none, light, overlay, pose, vc);
+        pose.popPose();
+        pose.pushPose();
+        turn(pose, yaw);
+        mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(HEAD_MODEL), none, upLight, overlay, pose, vc);
+        pose.popPose();
+    }
+
+    /** Um die senkrechte Mittelachse des Blocks drehen (Blickrichtung wie bei Spielern, 0 = Sueden). */
+    private static void turn(PoseStack pose, float yaw) {
+        pose.translate(0.5f, 0f, 0.5f);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.translate(-0.5f, 0f, -0.5f);
+    }
+
     private static void drawImage(PoseStack pose, MultiBufferSource buffers, Tex tex) {
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(RenderType.text(tex.id()));
@@ -114,11 +142,40 @@ public class TripodRenderer implements BlockEntityRenderer<TripodBlockEntity> {
         return new AABB(be.getBlockPos()).expandTowards(0, 1, 0);
     }
 
+    /** Das Stativ als Gegenstand (Inventar, Hand): dieselben Teile wie der Block, ohne Handy. */
+    public static final class ItemRenderer extends net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer {
+        public ItemRenderer() {
+            super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+        }
+
+        @Override
+        public void renderByItem(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemDisplayContext ctx,
+                                 PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+            // im Inventar leicht schraeg, damit man alle drei Beine sieht
+            renderStand(pose, buffers, 0f, 0f, light, light, overlay);
+        }
+    }
+
     @EventBusSubscriber(modid = MCHandy.MOD_ID, value = Dist.CLIENT)
     public static final class Models {
         @SubscribeEvent
+        public static void registerItem(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+            event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+                private ItemRenderer renderer;
+
+                @Override
+                public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                    if (renderer == null) renderer = new ItemRenderer();
+                    return renderer;
+                }
+            }, dev.mchandy.tripod.Tripods.TRIPOD_ITEM.get());
+        }
+
+        @SubscribeEvent
         public static void registerModels(ModelEvent.RegisterAdditional event) {
             event.register(HEAD_MODEL);
+            event.register(LEG_MODEL);
+            event.register(BASE_MODEL);
         }
     }
 }

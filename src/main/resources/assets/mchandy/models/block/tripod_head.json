@@ -1,106 +1,855 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "iron": "minecraft:block/iron_block",
-    "particle": "minecraft:block/iron_block"
+    "metal": "mchandy:block/tripod_metal",
+    "iron": "mchandy:block/tripod_iron",
+    "rubber": "mchandy:block/tripod_rubber",
+    "particle": "mchandy:block/tripod_metal"
   },
   "elements": [
     {
-      "name": "plate",
+      "name": "pan_disc",
       "from": [
-        5.0,
-        19,
+        5.75,
+        17,
+        5.75
+      ],
+      "to": [
+        10.25,
+        18.25,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            8,
+            8.5,
+            9.25
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            4,
+            8,
+            8.5,
+            9.25
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            4,
+            8,
+            8.5,
+            9.25
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            4,
+            8,
+            8.5,
+            9.25
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            5,
+            9,
+            9.5,
+            13.5
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            5,
+            9,
+            9.5,
+            13.5
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "ball_core",
+      "from": [
+        7,
+        18.25,
         7
       ],
       "to": [
-        11.0,
-        20,
+        9,
+        21,
         9
       ],
       "faces": {
         "north": {
+          "uv": [
+            0,
+            12,
+            2,
+            14.75
+          ],
           "texture": "#iron"
         },
         "south": {
+          "uv": [
+            0,
+            12,
+            2,
+            14.75
+          ],
           "texture": "#iron"
         },
         "east": {
+          "uv": [
+            0,
+            12,
+            2,
+            14.75
+          ],
           "texture": "#iron"
         },
         "west": {
+          "uv": [
+            0,
+            12,
+            2,
+            14.75
+          ],
           "texture": "#iron"
         },
         "up": {
+          "uv": [
+            0,
+            12,
+            2,
+            14
+          ],
           "texture": "#iron"
         },
         "down": {
+          "uv": [
+            0,
+            12,
+            2,
+            14
+          ],
           "texture": "#iron"
         }
       }
     },
     {
-      "name": "clip_left",
+      "name": "ball_x",
       "from": [
-        5.0,
-        20,
+        6.5,
+        18.75,
         7
+      ],
+      "to": [
+        9.5,
+        20.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            3,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            3,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            2,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            2,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            3,
+            14
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            12,
+            3,
+            14
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "ball_z",
+      "from": [
+        7,
+        18.75,
+        6.5
+      ],
+      "to": [
+        9,
+        20.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            2,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            2,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            3,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            3,
+            13.75
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            2,
+            15
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            12,
+            2,
+            15
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "lock_knob",
+      "from": [
+        9.5,
+        19,
+        7.25
+      ],
+      "to": [
+        10.75,
+        20.25,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.25,
+            1.25
+          ],
+          "texture": "#rubber"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.25,
+            1.25
+          ],
+          "texture": "#rubber"
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.25
+          ],
+          "texture": "#rubber"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            1.25
+          ],
+          "texture": "#rubber"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.25,
+            1.5
+          ],
+          "texture": "#rubber"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            9.25,
+            1.5
+          ],
+          "texture": "#rubber"
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [
+        7.5,
+        19.25,
+        2
+      ],
+      "to": [
+        8.5,
+        20.25,
+        6.75
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          19.75,
+          6.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            4,
+            2,
+            8.75,
+            3
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            4,
+            2,
+            8.75,
+            3
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            4.75
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            1,
+            0,
+            2,
+            4.75
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "grip",
+      "from": [
+        7.25,
+        19,
+        -1.5
+      ],
+      "to": [
+        8.75,
+        20.5,
+        2
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          19.75,
+          6.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            4,
+            9.5,
+            5.5
+          ],
+          "texture": "#rubber"
+        },
+        "south": {
+          "uv": [
+            8,
+            4,
+            9.5,
+            5.5
+          ],
+          "texture": "#rubber"
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            11.5,
+            9.5
+          ],
+          "texture": "#rubber"
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            11.5,
+            9.5
+          ],
+          "texture": "#rubber"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3.5
+          ],
+          "texture": "#rubber"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            3.5
+          ],
+          "texture": "#rubber"
+        }
+      }
+    },
+    {
+      "name": "spine",
+      "from": [
+        7.25,
+        20.5,
+        6.5
+      ],
+      "to": [
+        8.75,
+        25.5,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "clamp_bar",
+      "from": [
+        5.6,
+        24,
+        6.4
+      ],
+      "to": [
+        10.4,
+        26,
+        7.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            8.8,
+            2
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8.8,
+            2
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            5.2,
+            2
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            5.2,
+            2
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4.8,
+            1.2
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8.8,
+            1.2
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "clamp_screw",
+      "from": [
+        7.25,
+        24.25,
+        5.75
+      ],
+      "to": [
+        8.75,
+        25.75,
+        6.4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            1.5,
+            9.5
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            1.5,
+            9.5
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            0.65,
+            9.5
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            0.65,
+            9.5
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            8,
+            1.5,
+            8.65
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            1.5,
+            8.65
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "jaw_w",
+      "from": [
+        4.6,
+        23.5,
+        6.4
       ],
       "to": [
         5.6,
-        22.5,
+        26.5,
         9
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            3
+          ],
+          "texture": "#metal"
         },
         "south": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            3
+          ],
+          "texture": "#metal"
         },
         "east": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            4.6,
+            3
+          ],
+          "texture": "#metal"
         },
         "west": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            4.6,
+            3
+          ],
+          "texture": "#metal"
         },
         "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            2.6
+          ],
           "texture": "#iron"
         },
         "down": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            2.6
+          ],
+          "texture": "#metal"
         }
       }
     },
     {
-      "name": "clip_right",
+      "name": "jaw_e",
       "from": [
         10.4,
-        20,
-        7
+        23.5,
+        6.4
       ],
       "to": [
-        11.0,
-        22.5,
+        11.4,
+        26.5,
         9
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            3
+          ],
+          "texture": "#metal"
         },
         "south": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            3
+          ],
+          "texture": "#metal"
         },
         "east": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            4.6,
+            3
+          ],
+          "texture": "#metal"
         },
         "west": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            4.6,
+            3
+          ],
+          "texture": "#metal"
         },
         "up": {
+          "uv": [
+            0,
+            0,
+            1,
+            2.6
+          ],
           "texture": "#iron"
         },
         "down": {
-          "texture": "#iron"
+          "uv": [
+            2,
+            0,
+            3,
+            2.6
+          ],
+          "texture": "#metal"
         }
       }
     }

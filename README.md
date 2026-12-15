@@ -1,8 +1,6 @@
-# Ghis Phone
+# Blockphone
 
 A smartphone for Minecraft **1.21.1** (NeoForge): live video calls, messages, camera, map, location sharing, photo feed and games. Other mods can add their own apps.
-
-**[Deutsch weiter unten](#deutsch)**
 
 <p align="center">
   <img src="docs/images/call_in_hand.png" alt="A video call on the phone in your hand" width="400">
@@ -18,7 +16,7 @@ A smartphone for Minecraft **1.21.1** (NeoForge): live video calls, messages, ca
 
 | App | |
 | --- | --- |
-| FaceTime | Video calls with up to 6 players. The picture is rendered live from your Minecraft world |
+| Video Call | Video calls with up to 6 players. The picture is rendered live from your Minecraft world |
 | Messages | Text and photos, also to players who are offline |
 | Camera, Photos | Front and back camera, zoom, timer, gallery |
 | Maps | Map of your surroundings, markers, optional sync with Xaero's maps |
@@ -33,6 +31,23 @@ Also: a tripod for the phone, do not disturb, blocking players.
 1. Put the jar into `mods/`, the **same version on the server and for every player**.
 2. Optional: Simple Voice Chat for sound during calls.
 3. Craft the phone or use `/give @s mchandy:phone`. Open it with **P**.
+
+| Key | What it does |
+| --- | --- |
+| **P** | open and close the phone |
+| **Y** | answer a call (with Xaero's Minimap: **J**) |
+| **N** | decline or hang up |
+| **C** | switch camera |
+
+## Settings
+
+| File | Value | Meaning |
+| --- | --- | --- |
+| `serverconfig/mchandy-server.toml` (in the world) | `keepPhoneOnDeath` | players keep their phone when they die |
+| | `locatorBar` | everyone always sees all players on the bar |
+| | `blockfeed` | Blockfeed on or off |
+| `config/mchandy-client.toml` | `quality`, `fps`, `jpegQuality` | quality of the video picture |
+| | `sendVideo` | send your own camera picture |
 
 ## Is it safe?
 
@@ -63,45 +78,3 @@ Get-FileHash mchandy-<version>.jar
 ## License
 
 All rights reserved, see [LICENSE](LICENSE). Not affiliated with Mojang, Microsoft or Apple.
-
----
-
-# Deutsch
-
-Ein Handy für Minecraft **1.21.1** (NeoForge): Videoanrufe mit Live-Bild, Nachrichten, Kamera, Karte, Standort teilen, Fotos posten und Spiele. Andere Mods können eigene Apps dazubauen.
-
-## Installieren
-
-1. Die Jar in den Ordner `mods/` legen, **auf dem Server und bei allen Spielern dieselbe Version**.
-2. Für Ton im Anruf zusätzlich Simple Voice Chat (optional).
-3. Handy herstellen oder `/give @s mchandy:phone`. Öffnen mit **P**.
-
-| Taste | Wirkung |
-| --- | --- |
-| **P** | Handy öffnen und schließen |
-| **Y** | Anruf annehmen (mit Xaero's Minimap: **J**) |
-| **N** | ablehnen oder auflegen |
-| **C** | Kamera wechseln |
-
-## Ist das sicher?
-
-Du kannst es selbst nachprüfen:
-
-- **Der ganze Code liegt hier.** GitHub baut die Downloads aus genau diesem Code, mit SHA-256-Prüfsumme.
-- **Die Kamera filmt nur die Minecraft-Welt.** Deine Webcam wird nie benutzt.
-- **Die Mod greift nicht auf dein Mikrofon zu.** Der Ton kommt von Simple Voice Chat, wenn du es installiert hast.
-- **Keine eigenen Verbindungen.** Alles läuft über den Minecraft-Server, auf dem du spielst. Skins von Spielern, die offline sind, lädt das Spiel selbst bei Mojang.
-- **Es werden keine anderen Programme gestartet.** „Ordner öffnen“ zeigt dir nur deinen Foto-Ordner.
-- **Dateien:** Einstellungen und Chats in `config/mchandy/`, Fotos in `screenshots/handy/`, gemeinsame Daten im Welt-Ordner auf dem Server.
-
-Lade die Mod nur über die Links auf dieser Seite. Schickt dir jemand die Jar in einem Chat, starte sie nicht.
-
-## Einstellungen
-
-| Datei | Wert | Bedeutung |
-| --- | --- | --- |
-| `serverconfig/mchandy-server.toml` (in der Welt) | `keepPhoneOnDeath` | Handy bleibt beim Tod |
-| | `locatorBar` | alle sehen immer alle Spieler auf der Leiste |
-| | `blockfeed` | Blockfeed an oder aus |
-| `config/mchandy-client.toml` | `quality`, `fps`, `jpegQuality` | Qualität des Videobilds |
-| | `sendVideo` | eigenes Kamerabild senden |

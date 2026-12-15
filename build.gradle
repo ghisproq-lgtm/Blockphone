@@ -273,6 +273,13 @@ neoForge {
             programArguments.addAll '--username', 'Tester3'
             systemProperty 'mchandy.tripodtest', 'true'
         }
+        // Nur Bilder vom Stativ-Modell aus mehreren Blickwinkeln (nur Entwicklung), Bilder in run-test-tripod/screenshots/
+        clientTestTripodModel {
+            client()
+            gameDirectory = project.file('run-test-tripod')
+            programArguments.addAll '--username', 'Tester3'
+            systemProperty 'mchandy.tripodtest', 'model'
+        }
 
         server {
             server()

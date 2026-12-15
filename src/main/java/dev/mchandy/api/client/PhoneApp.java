@@ -160,7 +160,7 @@ public final class PhoneApp {
 
         public PhoneApp build() {
             if (screen == null && action == null) {
-                throw new IllegalStateException("Handy-App " + id + " braucht screen(...) oder action(...)");
+                throw new IllegalStateException("Phone app " + id + " needs screen(...) or action(...)");
             }
             return new PhoneApp(this);
         }

@@ -247,7 +247,7 @@ public final class RadarManager {
 
         if (isNew) {
             if (target != null && target.connection.hasChannel(State.TYPE)) {
-                PhoneServerApi.notify(target, APP_ID, from.getGameProfile().getName(), "teilt den Standort mit dir");
+                PhoneServerApi.notify(target, APP_ID, from.getGameProfile().getName(), "radar.mchandy.notify_shared");
             } else {
                 e.unseen = true; // Mitteilung beim naechsten Einloggen
             }
@@ -274,7 +274,7 @@ public final class RadarManager {
             case Answer.DECLINE -> {
                 d.remove(e);
                 if (sharer != null) {
-                    PhoneServerApi.notify(sharer, APP_ID, me.getGameProfile().getName(), "hat dein Teilen abgelehnt");
+                    PhoneServerApi.notify(sharer, APP_ID, me.getGameProfile().getName(), "radar.mchandy.notify_declined");
                     sendState(sharer);
                 }
             }
@@ -415,7 +415,7 @@ public final class RadarManager {
                 e.unseen = false;
                 d.setDirty();
                 Known k = d.spots.get(e.from);
-                PhoneServerApi.notify(p, APP_ID, k != null ? k.name : "?", "teilt den Standort mit dir");
+                PhoneServerApi.notify(p, APP_ID, k != null ? k.name : "?", "radar.mchandy.notify_shared");
             }
             sendState(server.getPlayerList().getPlayer(e.from)); // "online" bei denen, die mit mir teilen
         }

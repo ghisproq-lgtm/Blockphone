@@ -170,7 +170,7 @@ public final class XaeroSync {
     private static void fail(Throwable t) {
         broken = true;
         fromXaero = List.of();
-        LOG.warn("MC-Handy: Abgleich mit Xaero's Minimap abgeschaltet (andere Version?)", t);
+        LOG.warn("Blockphone: sync with Xaero's Minimap turned off (different version?)", t);
     }
 
     // ------------------------------------------------------------ Tasten
@@ -208,7 +208,7 @@ public final class XaeroSync {
                 mine.setKey(free);
                 changed.add(Component.translatable(mine.getName()).getString() + ": " + before + " -> "
                         + free.getDisplayName().getString());
-                LOG.info("MC-Handy: Taste {} war doppelt mit {} belegt, jetzt {}", mine.getName(), clash.getName(), free.getName());
+                LOG.info("Blockphone: key {} clashed with {}, now {}", mine.getName(), clash.getName(), free.getName());
             }
             if (!changed.isEmpty()) {
                 KeyMapping.resetMapping();
@@ -217,10 +217,10 @@ public final class XaeroSync {
                         Component.translatable("toast.mchandy.xaero_keys"), Component.literal(String.join(", ", changed)));
             }
             Files.createDirectories(marker.getParent());
-            Files.writeString(marker, "Handy-Tasten wurden auf Doppelbelegung mit Xaero geprueft.\n"
+            Files.writeString(marker, "Phone keys were checked for clashes with Xaero.\n"
                     + String.join("\n", changed) + "\n");
         } catch (Throwable t) {
-            LOG.warn("MC-Handy: Tasten-Pruefung mit Xaero ging nicht", t);
+            LOG.warn("Blockphone: key check with Xaero failed", t);
         }
     }
 

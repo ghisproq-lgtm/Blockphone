@@ -138,7 +138,7 @@ public final class GamesManager {
         int online = now - loginTick.getOrDefault(p.getUUID(), 0);
         boolean ok = plausible(game, msg.score(), msg.count(), msg.ticks()) && msg.ticks() <= online + 200;
         if (!ok) {
-            LOGGER.warn("MC-Handy: Punktzahl von {} im Spiel {} nicht angenommen (Punkte {}, Anzahl {}, Spielzeit {} Ticks)",
+            LOGGER.warn("Blockphone: score from {} in game {} rejected (score {}, count {}, play time {} ticks)",
                     p.getGameProfile().getName(), game, msg.score(), msg.count(), msg.ticks());
         } else if (msg.score() > 0) {
             Data d = data(server);
