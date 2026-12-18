@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "dev.blockphone.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FrameMixin",
+    "MouseMixin",
+    "InputMixin",
+    "GuiMixin",
+    "HolderMixin",
+    "ArmMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "InventoryMixin"
+  ]
+}

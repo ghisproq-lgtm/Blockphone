@@ -7,14 +7,14 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 description='''
-Example addon for the phone mod: a notes app.
+A notes app for Blockphone.
 '''
 
-# The addon does not run without the phone mod
+# Requires Blockphone
 [[dependencies.${mod_id}]]
-    modId="mchandy"
+    modId="blockphone"
     type="required"
-    versionRange="[${mchandy_version},)"
+    versionRange="[${blockphone_version},)"
     ordering="AFTER"
     side="BOTH"
 

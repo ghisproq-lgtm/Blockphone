@@ -1,9 +1,24 @@
 pluginManagement {
     repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()
     }
 }
 
 plugins {
+    id 'dev.kikugie.stonecutter' version '0.9.8'
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'blockphone'
+stonecutter {
+    kotlinController = false
+    create(rootProject) {
+        for (String loader : ['common', 'fabric', 'neoforge']) {
+            branch(loader) {
+                version('1.21.1')
+            }
+        }
+        vcsVersion = '1.21.1'
+    }
 }

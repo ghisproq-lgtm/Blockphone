@@ -13,9 +13,9 @@ base {
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    // Das MC-Handy kommt von einer dieser Stellen:
+    // Das Blockphone kommt von einer dieser Stellen:
     //  1. "gradlew publishToMavenLocal" im Projekt des Handys ausfuehren, oder
-    //  2. die Datei mchandy-<version>.jar in den Ordner libs/ legen
+    //  2. die Datei blockphone-<version>.jar in den Ordner libs/ legen
     mavenLocal()
     flatDir { dirs 'libs' }
 }
@@ -50,8 +50,8 @@ neoForge {
 
 dependencies {
     // Das Handy selbst: zum Bauen und im Testspiel (runClient)
-    // (die neueste gefundene Version, mindestens mchandy_version)
-    implementation "dev.mchandy:mchandy:[${mchandy_version},)"
+    // (die neueste gefundene Version, mindestens blockphone_version)
+    implementation "dev.blockphone:blockphone:[${blockphone_version},)"
 }
 
 // Setzt Name, Version usw. in META-INF/neoforge.mods.toml ein
@@ -65,7 +65,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
-            mchandy_version        : mchandy_version,
+            blockphone_version        : blockphone_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

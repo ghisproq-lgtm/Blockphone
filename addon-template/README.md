@@ -4,9 +4,9 @@ A small addon with a **notes app** for the phone (Minecraft 1.21.1, NeoForge). C
 
 ## Getting started
 
-1. Make the phone mod available, in one of two ways:
-   - run `gradlew publishToMavenLocal` in the phone project, or
-   - put `mchandy-<version>.jar` into the `libs/` folder.
+1. Make Blockphone available, in one of two ways:
+   - run `gradlew publishToMavenLocal` in the Blockphone project, or
+   - put `blockphone-<version>.jar` into the `libs/` folder.
 2. `gradlew runClient` starts a test game. Take the phone from the creative inventory (tools), press `P` and tap "Notes".
 3. Type `/notizen ping` in the game: the phone gets a notification from the server.
 4. `gradlew build` creates `build/libs/handynotizen-1.0.0.jar`.

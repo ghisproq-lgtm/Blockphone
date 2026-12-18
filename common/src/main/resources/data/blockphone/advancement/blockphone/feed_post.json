@@ -1,0 +1,22 @@
+{
+  "parent": "blockphone:blockphone/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:item_frame"
+    },
+    "title": {
+      "translate": "advancements.blockphone.feed_post.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.feed_post.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "awarded_by_server": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

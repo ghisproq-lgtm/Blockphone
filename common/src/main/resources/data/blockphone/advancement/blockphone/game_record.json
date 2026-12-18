@@ -1,0 +1,22 @@
+{
+  "parent": "blockphone:blockphone/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.blockphone.game_record.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.game_record.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "awarded_by_server": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

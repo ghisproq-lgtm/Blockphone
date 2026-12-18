@@ -1,0 +1,530 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "metal": "blockphone:block/tripod_metal",
+    "iron": "blockphone:block/tripod_iron",
+    "rubber": "blockphone:block/tripod_rubber",
+    "particle": "blockphone:block/tripod_metal"
+  },
+  "elements": [
+    {
+      "name": "leg_bracket",
+      "from": [
+        6.9,
+        13.25,
+        10
+      ],
+      "to": [
+        9.1,
+        15.25,
+        11.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            8,
+            6.2,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            4,
+            8,
+            6.2,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            4,
+            8,
+            5.75,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            4,
+            8,
+            5.75,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            4,
+            8,
+            6.2,
+            9.75
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            4,
+            8,
+            6.2,
+            9.75
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "leg_pin",
+      "from": [
+        6.6,
+        13.5,
+        10.25
+      ],
+      "to": [
+        9.4,
+        14.5,
+        11.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            2.8,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            2.8,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            1,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            1,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            2.8,
+            13
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            12,
+            2.8,
+            13
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "leg_upper",
+      "from": [
+        7,
+        7,
+        9.75
+      ],
+      "to": [
+        9,
+        14.5,
+        11.75
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          14,
+          10.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            7.5
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2,
+            7.5
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            7.5
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            7.5
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            10,
+            2
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "leg_lock",
+      "from": [
+        6.75,
+        5.5,
+        9.5
+      ],
+      "to": [
+        9.25,
+        7,
+        12
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          14,
+          10.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            1.5
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            1.5
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            1.5
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2.5,
+            1.5
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            2.5,
+            14.5
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            12,
+            2.5,
+            14.5
+          ],
+          "texture": "#iron"
+        }
+      }
+    },
+    {
+      "name": "leg_lower",
+      "from": [
+        7.25,
+        0.5,
+        10
+      ],
+      "to": [
+        8.75,
+        5.5,
+        11.5
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          14,
+          10.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3.5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            9.5,
+            1.5
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "name": "leg_tip",
+      "from": [
+        7,
+        -0.5,
+        9.75
+      ],
+      "to": [
+        9,
+        0.5,
+        11.75
+      ],
+      "rotation": {
+        "angle": -22.5,
+        "axis": "x",
+        "origin": [
+          8,
+          14,
+          10.75
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            1,
+            10,
+            2
+          ],
+          "texture": "#rubber"
+        },
+        "south": {
+          "uv": [
+            8,
+            1,
+            10,
+            2
+          ],
+          "texture": "#rubber"
+        },
+        "east": {
+          "uv": [
+            8,
+            1,
+            10,
+            2
+          ],
+          "texture": "#rubber"
+        },
+        "west": {
+          "uv": [
+            8,
+            1,
+            10,
+            2
+          ],
+          "texture": "#rubber"
+        },
+        "up": {
+          "uv": [
+            8,
+            1,
+            10,
+            3
+          ],
+          "texture": "#rubber"
+        },
+        "down": {
+          "uv": [
+            8,
+            1,
+            10,
+            3
+          ],
+          "texture": "#rubber"
+        }
+      }
+    },
+    {
+      "name": "leg_foot",
+      "from": [
+        6.5,
+        0,
+        14.99
+      ],
+      "to": [
+        9.5,
+        1,
+        17.99
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#rubber"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#rubber"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#rubber"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "texture": "#rubber"
+        },
+        "up": {
+          "uv": [
+            8,
+            4,
+            11,
+            7
+          ],
+          "texture": "#rubber"
+        },
+        "down": {
+          "uv": [
+            8,
+            4,
+            11,
+            7
+          ],
+          "texture": "#rubber"
+        }
+      }
+    }
+  ]
+}

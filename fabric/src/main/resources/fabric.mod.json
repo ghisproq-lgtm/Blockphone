@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "blockphone",
+  "version": "${version}",
+  "name": "Blockphone",
+  "description": "A phone with apps, messages and video calls.",
+  "license": "LGPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.blockphone.fabric.BlockphoneFabric"
+    ],
+    "client": [
+      "dev.blockphone.client.BlockphoneClient"
+    ],
+    "voicechat": [
+      "dev.blockphone.server.call.voice.PhoneVoicePlugin"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=21"
+  },
+  "accessWidener": "blockphone.accesswidener",
+  "mixins": [
+    "blockphone.mixins.json"
+  ]
+}

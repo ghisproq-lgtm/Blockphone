@@ -1,0 +1,58 @@
+plugins {
+    id 'fabric-loom' version '1.14.10'
+}
+
+group = mod_group_id
+version = mod_version
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+base {
+    archivesName = "${mod_id}-fabric"
+}
+
+apply from: rootProject.file('gradle/shared-sources.gradle')
+
+tasks.named('remapJar') {
+    destinationDirectory = rootProject.layout.projectDirectory.dir('fabric/build/libs')
+}
+
+loom {
+    accessWidenerPath = rootProject.file('fabric/src/main/resources/blockphone.accesswidener')
+}
+
+repositories {
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://chocolateminecraft.com/maven' } }
+        filter { includeGroupByRegex 'xaero\\..*' }
+    }
+}
+
+dependencies {
+    modCompileOnly "xaero.lib:xaerolib-fabric-1.21.1:${xaerolib_version}"
+    modCompileOnly "xaero.minimap:xaerominimap-fabric-1.21.1:${xaero_minimap_version}"
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    // Registrierung und Ressourcen auch ohne separat installierte Fabric API laden.
+    ['fabric-api-base', 'fabric-networking-api-v1', 'fabric-registry-sync-v0', 'fabric-resource-loader-v0', 'fabric-item-group-api-v1',
+     'fabric-lifecycle-events-v1', 'fabric-entity-events-v1', 'fabric-events-interaction-v0',
+     'fabric-key-binding-api-v1', 'fabric-rendering-v1', 'fabric-model-loading-api-v1',
+     'fabric-message-api-v1', 'fabric-item-api-v1'].each { module ->
+        modImplementation include(fabricApi.module(module, '0.116.7+1.21.1'))
+    }
+}
+
+processResources {
+    def metadata = [version: project.version, minecraft: minecraft_version, loader: fabric_loader_version]
+    inputs.properties metadata
+    filesMatching('fabric.mod.json') {
+        expand metadata
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

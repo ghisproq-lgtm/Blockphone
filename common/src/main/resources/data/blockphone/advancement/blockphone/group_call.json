@@ -1,0 +1,22 @@
+{
+  "parent": "blockphone:blockphone/first_call",
+  "display": {
+    "icon": {
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancements.blockphone.group_call.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.group_call.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "awarded_by_server": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

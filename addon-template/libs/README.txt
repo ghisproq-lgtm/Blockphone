@@ -1,2 +1,2 @@
-Put mchandy-<version>.jar here (from build/libs of the phone project)
+Put blockphone-<version>.jar here (from build/libs of the phone project)
 if you do not use "gradlew publishToMavenLocal" in the phone project.

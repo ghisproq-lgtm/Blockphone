@@ -1,0 +1,22 @@
+{
+  "parent": "blockphone:blockphone/root",
+  "display": {
+    "icon": {
+      "id": "blockphone:tripod"
+    },
+    "title": {
+      "translate": "advancements.blockphone.tripod.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.tripod.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "awarded_by_server": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

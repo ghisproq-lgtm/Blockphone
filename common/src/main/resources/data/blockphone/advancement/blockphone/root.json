@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "blockphone:phone"
+    },
+    "title": {
+      "translate": "advancements.blockphone.root.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.root.description"
+    },
+    "background": "minecraft:textures/block/gray_concrete.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "has_phone": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "blockphone:phone"
+          }
+        ]
+      }
+    }
+  }
+}

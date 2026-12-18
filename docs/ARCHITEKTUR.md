@@ -1,57 +1,72 @@
 # Wie das Blockphone funktioniert
 
-Für alle, die am Code arbeiten. Alle Pfade ohne Anfang meinen `src/main/java/dev/mchandy/`.
+Für alle, die am Code arbeiten. Die Java-Pfade unten beziehen sich auf `common/src/main/java/dev/blockphone/`, sofern kein anderes Modul angegeben ist.
 Eine eigene App bauen geht ohne dieses Wissen, siehe [ADDONS.md](../ADDONS.md).
 
 ## 1. Das Wichtigste in Kürze
 
 - **Der Server entscheidet, der Client zeigt an.** Wer wen anruft, wer blockiert ist, wer welchen Standort sieht: alles prüft der Server. Der Client schickt nur Wünsche.
-- **Das Handy ist ein normales Item** ohne eigene Daten. Nachrichten, Einstellungen und Markierungen gehören dem Spieler, nicht dem Item.
+- **Das Handy ist ein normales Item.** Nachrichten, Einstellungen und Markierungen gehören dem Spieler, nicht dem Item. Am Item hängen nur: die Gehäusefarbe (Datenkomponente `blockphone:color`, `PhoneColor`, reine Optik) und ein eingesetztes Totem (Datenkomponente `blockphone:totem`, `PhoneTotem`). Beides geht mit dem Item mit.
 - **Eingebaute Apps benutzen dieselbe Schnittstelle wie Add-ons** (`api/client`).
-- **Keine Mixins.** Alles läuft über Ereignisse von NeoForge und eine Enum-Erweiterung (`META-INF/enumextensions.json`) für die Armhaltung.
+- **Loader**. NeoForge nutzt Ereignisse und die Enum-Erweiterung für die Armhaltung. Fabric nutzt eigene Mixins für Renderzeitpunkt, Kameraeingabe, HUD, Spielerhaltung und den Inventarverlust beim Tod.
 - **Optionale Mods** (Simple Voice Chat, Xaero) stehen in eigenen Klassen, die nur geladen werden, wenn die Mod da ist.
 
 ## 2. Aufbau
 
+- `common/src/main/` enthält Handy, Apps, Serverlogik, Paketdefinitionen, Modelle, Rezepte und Übersetzungen. Die beiden Klassen `client/PhoneEvents` und `server/PhoneEvents` bündeln die gemeinsamen Ereignisse.
+- `neoforge/` enthält die NeoForge-Einstiegspunkte, Konfiguration, Registrierung und die bisherigen Testläufe.
+- `fabric/` enthält die Fabric-Einstiegspunkte, Registrierung, Mixins und Konfiguration in `config/blockphone.properties`.
+- Beide Module kompilieren die gemeinsamen Quellen mit Mojang-Namen. Die loaderabhängigen Klassen `Platform`, `ClientPlatform`, `net/PacketDistributor` und `net/PayloadRegistrar` verbinden sie mit dem jeweiligen Loader.
+- `ClientCall` merkt sich die Minimierung pro Anruf. `PhoneScreen` verarbeitet Home und Rückkehr über die Statuszeile. `MiniCall` zeichnet das Video und speichert die relative Position beim Loslassen. Im Spiel übernimmt `CallBanner` die Anzeige.
+
 ```
-MCHandy              Einstieg: Item, Konfiguration, Netzwerk, Server-Ereignisse
+Blockphone              Einstieg: Item, Konfiguration, Netzwerk, Server-Ereignisse
 PhoneItem            das Item (Rechtsklick öffnet)
-MCHandyConfig        Client- und Server-Einstellungen
+PhoneColor           Gehäusefarbe als Datenkomponente blockphone:color (aus dem Rezept)
+BlockphoneConfig        Client- und Server-Einstellungen
 api/                 ÖFFENTLICH: darf von Add-ons benutzt werden, nicht ohne Grund ändern
   PhoneServerApi       Mitteilungen vom Server, hasPhone
   client/              PhoneApp, PhoneAppScreen, PhoneUi, PhoneStorage, MapMarkers ...
 net/                 Pakete (Payloads = Anrufe/Nachrichten/Fotos, dazu eine Datei pro Funktion)
-server/              Logik auf dem Server (ein Manager pro Funktion)
+server/              Serverlogik, mit Unterpaketen fuer Anrufe und Radar
+  call/              Anrufzustand, Teilnehmer und verpasste Anrufe
+    voice/           Optionale Anbindung an Simple Voice Chat
+  radar/             Standortfreigaben und Locator Bar
 client/              alles Sichtbare
   games/ maps/ radar/  die großen Apps mit eigenem Ordner
-tripod/              das Stativ (Block, Block-Objekt, Server-Verwaltung)
-voice/               Ton über Simple Voice Chat
+tripod/              das Stativ (Block, Block-Objekt, Server-Verwaltung); zwei Bloecke hoch, der obere (half=upper) ist unsichtbar und leitet Klicks nach unten weiter
 ```
 
 ### Welche Klasse macht was?
 
 | Bereich | Klassen |
 | --- | --- |
-| Start auf dem Client | `client/MCHandyClient` (Tasten, Renderer, HUD, alle Client-Ereignisse) |
-| Handy als Menü | `client/PhoneScreen` (Startbildschirm, Kontakte, Chat, Galerie, trägt die Apps) |
+| Start auf dem Client | `client/BlockphoneClient` (Tasten, Renderer, HUD, alle Client-Ereignisse) |
+| Handy als Menü | `client/PhoneScreen` (Rahmen, Navigation, Startbildschirm, Textfeld und App-Lebenszyklus) |
+| Seiten im Menü | `client/PhoneContacts` (Anrufkontakte und Empfängerliste), `client/PhoneChat` (Nachrichten und Chat), `client/PhoneGallery` (Galerie, Foto und Versand). Jede Seite zeichnet sich selbst und verarbeitet ihre Klicks. |
 | Sperrbildschirm und Statusleiste | `client/LockScreen` (für Menü **und** Handy in der Hand) |
 | Handy in der Hand | `client/HandScreens` (Bildschirm als fertiges Bild), `client/PhoneItemRenderer` (3D-Modell), `client/PhoneView` (was zu sehen ist) |
+| Handyfarbe | `PhoneColor` (Komponente), `client/PhoneTint` (3D-Gehäuse einfärben, helle Vorlage `item/phone_body_tint`), Inventar: Modell `item/phone_icon_tint` mit Ebene 1 = Rahmen, eingefärbt in `BlockphoneClient.registerItemColors`. Rezepte: `data/blockphone/recipe/phone_<farbe>.json` (16 Stück, eine Gruppe) |
 | Schärfe | `client/PhoneHd` (jeder Handy-Pixel = ganze Bildpunkte) |
 | Apps verwalten | `client/PhoneAppsImpl` (Liste, öffnen, Mitteilungen), `client/BuiltinApps` (eingebaute anmelden) |
-| Anruf | `server/CallManager`, `client/ClientCall` (Zustand), `client/CallView` (Ansicht), `client/CallBanner` |
+| Anruf | `server/call/CallManager`, `client/ClientCall` (Zustand), `client/CallView` (Ansicht), `client/CallBanner` |
 | Kamerabild | `client/SelfieCamera` (zweites Weltbild, JPEG, senden), `client/VideoCache` (empfangen), `client/AvatarCache` (Ersatzbild) |
 | Foto-Modus | `client/CameraMode`, `client/Photos` |
 | Arm | `client/ArmPoses`, `client/ArmPoseEnum`, `client/FirstPersonArm` |
 | Nachrichten | `server/MessageManager`, `client/Messages`, `client/ChatExtras` |
 | Privatsphäre | `server/PrivacyManager`, `client/PrivacyClient` |
-| Radar | `server/RadarManager`, `client/radar/SharedLocations`, `client/radar/RadarApp`, `client/radar/LocatorBar`, `server/LocatorBarManager` |
+| Radar | `server/radar/RadarManager`, `client/radar/SharedLocations`, `client/radar/RadarApp`, `client/radar/LocatorBar`, `server/radar/LocatorBarManager` |
 | Karte | `client/maps/MapTiles` (Kacheln), `MapsApp`, `Waypoints`, `XaeroSync`, `XaeroAccess` |
 | Blockfeed | `server/FeedManager`, `client/feed/FeedClient` (Daten, Bilder), `client/feed/FeedApp` (Seiten) |
 | Spiele | `client/games/*`, `server/GamesManager` |
-| Einstellungen | `client/SettingsApp` (App), `client/PhoneSettings` (Einträge, Werte) |
+| Einstellungen | `client/SettingsApp` (App), `client/PhoneSettings` (Einträge, Werte), `client/ConfigScreen` (Knopf „Config“ in der Mod-Liste) |
+| Töne | `client/PhoneTones` (Klingelton, Nachrichtenton, Lautstärke, Vorhören) |
 | Spieler-Köpfe | `client/PlayerHeads` (Skin, auch offline) |
 | Speicher für Apps | `api/client/PhoneStorage`, `client/PhoneStorageImpl` |
 | Tod | `server/KeepPhoneOnDeath` |
+| Totem im Handy | `PhoneTotem` (Datenkomponente, Helfer), `server/TotemManager` (einsetzen, Rettung über `LivingDeathEvent`), `client/TotemApp`, `client/TotemClient` (Tooltip) |
+| Fortschritte | `server/PhoneAdvancements` (vergibt), Dateien in `data/blockphone/advancement/blockphone/` (`minecraft:impossible`, nur der Server löst aus) |
+| Verpasste Anrufe (offline) | `server/call/MissedCalls`, `net/MissedCallPayloads`, Anzeige über `client/PhoneNotifications.missedCalls` |
 
 ## 3. Der Handy-Bildschirm
 
@@ -94,7 +109,7 @@ HangUp          ─────────►  CallStateMsg ENDED ────�
 - **Gruppe:** Wer schon telefoniert und wieder `CallRequest` schickt, holt die Person dazu.
 - Klingeln endet nach 30 Sekunden.
 - **Bild:** `SelfieCamera` zeichnet die Welt ein zweites Mal aus Sicht des Handys, verkleinert, macht ein JPEG und schickt es in Teilen zu 28.000 Byte (höchstens 160.000 pro Bild, normal 10 Bilder pro Sekunde). Das Bild geht an alle im Anruf und an Spieler, die höchstens 96 Blöcke neben einem Teilnehmer stehen, denn die können es auf dessen Handy sehen.
-- **Ton:** `voice/PhoneVoicePlugin` fragt `CallManager.activePeers` und leitet den Ton weiter. Wer sich ohnehin hört (Nähe, gleiche Gruppe), bekommt nichts doppelt. Diese Abfrage kommt aus einem **anderen Thread**, darum sind `ACTIVE_PEERS` und `MUTED` threadsicher.
+- **Ton:** `server/call/voice/PhoneVoicePlugin` fragt `CallManager.activePeers` und leitet den Ton weiter. Wer sich ohnehin hört (Nähe, gleiche Gruppe), bekommt nichts doppelt. Diese Abfrage kommt aus einem **anderen Thread**, darum sind `ACTIVE_PEERS` und `MUTED` threadsicher.
 
 ## 5. Nachrichten und Fotos
 
@@ -108,11 +123,12 @@ HangUp          ─────────►  CallStateMsg ENDED ────�
 
 - `RadarManager` merkt sich, wer mit wem bis wann teilt. Zeiten sind **echte Zeit** in Millisekunden nach der Uhr des Servers. `State.now` gleicht eine falsch gehende Uhr beim Client aus (`SharedLocations.now()`).
 - Einmal pro Sekunde: Abgelaufenes weg, neue Orte nur bei Bewegung ab 1 Block und nur an Berechtigte.
-- `LocatorBar` zeigt normal nur `SharedLocations.locations()`. Mit `locatorBar = true` schickt `LocatorBarManager` zweimal pro Sekunde alle Spieler der Dimension.
+- `LocationVisibility.sneaking` gilt für Radar, die nahen Spieler in Maps und die Locator Bar. Beim Schleichen löscht der Server den gespeicherten Ort und schickt den Empfängern eine neue Liste ohne diesen Spieler. Beim Aufstehen kommt der aktuelle Ort zurück. Die Freigabe läuft unverändert weiter, auch beim Ausloggen bleibt der versteckte Ort gelöscht.
+- `LocatorBar` zeigt normal nur `SharedLocations.locations()`. Mit `locatorBar = true` schickt `LocatorBarManager` zweimal pro Sekunde zusätzlich sichtbare Spieler der Dimension.
 
 ### Blockfeed
 
-- Beiträge, Herzen und Kommentare stehen in `data/mchandy_feed.dat`, die Bilder im Welt-Ordner `mchandy_feed/` (`<id>.jpg`, `<id>_klein.jpg`). Höchstens 200 Beiträge, der älteste fällt raus.
+- Beiträge, Herzen und Kommentare stehen in `data/blockphone_feed.dat`, die Bilder im Welt-Ordner `blockphone_feed/` (`<id>.jpg`, `<id>_klein.jpg`). Höchstens 200 Beiträge, der älteste fällt raus.
 - Posten: `FeedClient.upload` verkleinert (groß bis 540 × 960, klein bis 144 × 256), schickt beides hintereinander in Teilen. `FeedManager` prüft Größe, JPEG-Kopf, Bildfläche und Pause (10 Sekunden) und schreibt im Hintergrund.
 - Anzeigen: `Ask` holt die Liste ohne Bilder. Bilder werden erst angefragt, wenn sie auf dem Bildschirm sind, und wieder freigegeben (12 große, 80 kleine bleiben).
 - Blockieren gilt in beide Richtungen: Man sieht voneinander nichts. Löschen dürfen Autor und Operatoren, unter dem eigenen Beitrag auch fremde Kommentare.
@@ -130,6 +146,7 @@ Alles steht in `net/`. `ModNetwork.register` meldet die Pakete an; große Funkti
 | `TripodPayloads` | – | `Status` |
 | `GamesPayloads` | `Submit`, `Request` | `Board` |
 | `FeedPayloads` | `Ask`, `AskPhoto`, `AskComments`, `Upload`, `Like`, `Write`, `Delete` | `Posts`, `Changed`, `Photo`, `Comments`, `Uploaded`, `News` |
+| `TotemPayloads` | `Use` | – |
 
 Regeln:
 
@@ -142,20 +159,21 @@ Regeln:
 
 | Ort | Inhalt | Klasse |
 | --- | --- | --- |
-| `config/mchandy/settings.json` | Schalter der Einstellungen-App | `PhoneSettings` |
-| `config/mchandy/messages/<spieler>_<welt>.json` | Chats | `Messages` |
-| `config/mchandy/maps/<spieler>_<welt>.json` | eigene Markierungen | `Waypoints` |
-| `config/mchandy/games.json` | eigene Rekorde | `GameScores` |
-| `config/mchandy/apps/<modid>/…` | Daten von Add-ons | `PhoneStorageImpl` |
+| `config/blockphone/settings.json` | Schalter der Einstellungen-App, gewählte Töne und Lautstärke | `PhoneSettings`, `PhoneTones` |
+| `config/blockphone/messages/<spieler>_<welt>.json` | Chats | `Messages` |
+| `config/blockphone/maps/<spieler>_<welt>.json` | eigene Markierungen | `Waypoints` |
+| `config/blockphone/games.json` | eigene Rekorde | `GameScores` |
+| `config/blockphone/apps/<modid>/…` | Daten von Add-ons | `PhoneStorageImpl` |
 | `screenshots/handy/` | Fotos | `Photos`, `CameraMode` |
-| Server: `config/mchandy/blocked.json` | wer wen blockiert | `PrivacyManager` |
-| Welt: `data/mchandy_radar.dat` | geteilte Standorte | `RadarManager` |
-| Welt: `data/mchandy_games.dat` | Bestenlisten | `GamesManager` |
-| Welt: `data/mchandy_tripods.dat` | wessen Handy auf welchem Stativ steht | `TripodManager` |
+| Server: `config/blockphone/blocked.json` | wer wen blockiert | `PrivacyManager` |
+| Welt: `data/blockphone_radar.dat` | geteilte Standorte | `RadarManager` |
+| Welt: `data/blockphone_games.dat` | Bestenlisten | `GamesManager` |
+| Welt: `data/blockphone_tripods.dat` | wessen Handy auf welchem Stativ steht | `TripodManager` |
+| Welt: `blockphone/missed_calls.json` | verpasste Anrufe offline Spieler | `MissedCalls` |
 
 ## 9. Rezepte
 
-**Neue eingebaute App:** Klasse von `PhoneAppScreen` ableiten, in `BuiltinApps.register()` anmelden (`order` 40 bis 90), Namen in beide Dateien unter `assets/mchandy/lang/`. Symbol: `PhoneIcon.pixelArt` mit 14 × 14 Zeichen.
+**Neue eingebaute App:** Klasse von `PhoneAppScreen` ableiten, in `BuiltinApps.register()` anmelden (`order` 40 bis 90), Namen in beide Dateien unter `assets/blockphone/lang/`. Symbol: `PhoneIcon.pixelArt` mit 14 × 14 Zeichen.
 
 **Neue App mit Server:**
 1. `net/XyPayloads.java` mit eigener `register(PayloadRegistrar)`, eine Zeile in `ModNetwork`.
@@ -165,7 +183,9 @@ Regeln:
 
 **Neuer Schalter:** `PhoneSettings.addToggle` (im Handy) bzw. `PhoneAppSettings.addToggle` (im Add-on).
 
-**Neue Server-Einstellung:** in `MCHandyConfig` im Bereich `phone`, in README und hier eintragen.
+**Neue Server-Einstellung:** in `BlockphoneConfig` im Bereich `phone`, in README und hier eintragen. Für den Config-Bildschirm der Mod-Liste `blockphone.configuration.<name>` und `….tooltip` in beide Sprachdateien.
+
+**Neue Melodie:** in `PhoneTones.RINGTONES` bzw. `MESSAGE_TONES` anhängen (nicht an erster Stelle, die erste ist der Standard), Name `settings.blockphone.tone.<id>` in beide Sprachdateien.
 
 ## 10. Stolpersteine
 

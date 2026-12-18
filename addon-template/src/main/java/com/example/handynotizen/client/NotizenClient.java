@@ -1,11 +1,11 @@
 package com.example.handynotizen.client;
 
 import com.example.handynotizen.HandyNotizen;
-import dev.mchandy.api.client.PhoneApp;
-import dev.mchandy.api.client.PhoneAppSettings;
-import dev.mchandy.api.client.PhoneIcon;
-import dev.mchandy.api.client.PhoneUi;
-import dev.mchandy.api.client.RegisterPhoneAppsEvent;
+import dev.blockphone.api.client.PhoneApp;
+import dev.blockphone.api.client.PhoneAppSettings;
+import dev.blockphone.api.client.PhoneIcon;
+import dev.blockphone.api.client.PhoneUi;
+import dev.blockphone.api.client.RegisterPhoneAppsEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;

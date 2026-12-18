@@ -1,0 +1,22 @@
+{
+  "parent": "blockphone:blockphone/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:compass"
+    },
+    "title": {
+      "translate": "advancements.blockphone.share_location.title"
+    },
+    "description": {
+      "translate": "advancements.blockphone.share_location.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "awarded_by_server": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

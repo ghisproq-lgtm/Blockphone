@@ -1,0 +1,3 @@
+def shared = evaluationDependsOn(':common:' + project.name)
+sourceSets.main.java.source(shared.sourceSets.main.java)
+sourceSets.main.resources.source(shared.sourceSets.main.resources)

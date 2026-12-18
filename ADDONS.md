@@ -16,15 +16,15 @@ The built-in apps use the same API.
 The folder [`addon-template`](addon-template) is a finished addon with a notes app.
 
 1. Copy the folder `addon-template` anywhere you like and rename it.
-2. Make the phone mod available, in one of two ways:
-   - run `gradlew publishToMavenLocal` in the phone project, or
-   - put `mchandy-<version>.jar` into the `libs/` folder of the template.
+2. Make Blockphone available, in one of two ways:
+   - run `gradlew publishToMavenLocal` in the Blockphone project, or
+   - put `blockphone-<version>.jar` into the `libs/` folder of the template.
 3. Change `mod_id`, `mod_name` and `mod_group_id` in `gradle.properties`
    (and rename the Java package, `MOD_ID` in the main class and the folder under `assets/` to match).
 4. `gradlew runClient` starts a test game with the phone and your addon. Take the phone from the creative inventory and press `P`.
 5. `gradlew build` creates the finished file in `build/libs/`.
 
-To play you need **both** files in the `mods` folder: the phone (`mchandy-….jar`) and the addon.
+To play you need **both** files in the `mods` folder: the phone (`blockphone-….jar`) and the addon.
 If your app also does something on the server (such as sending notifications), the addon has to be on the server too.
 
 ## An app has three parts
@@ -91,7 +91,7 @@ public class CounterApp extends PhoneAppScreen {
 | `RegisterPhoneAppsEvent` | This is where apps are registered (once when the game starts) |
 | `MapMarkers`, `MapMarker` | Put your own markers on the map, open the map at a position (see below) |
 
-All classes are in `dev.mchandy.api.client` (client) and `dev.mchandy.api` (server). All other packages are
+All classes are in `dev.blockphone.api.client` (client) and `dev.blockphone.api` (server). All other packages are
 internal and may change.
 
 ## Good to know
@@ -148,7 +148,7 @@ WORLD.remove("tasks");
 - Reading: `getString`, `getInt`, `getDouble`, `getBool`, `getStrings`, `get(key, Class, default)`, `has`.
 - If a value has the wrong type you get the default value. Nothing crashes.
 - Files are written about once per second and when the game closes, so you can call `set` as often as you like.
-- The files are in `config/mchandy/apps/<modid>/`. A broken file is kept as `….kaputt`.
+- The files are in `config/blockphone/apps/<modid>/`. A broken file is kept as `….kaputt`.
 - Everything is stored on the player's computer and can be edited there. Money or leaderboards belong on the server.
 
 ## Switches in the settings app
@@ -270,7 +270,7 @@ MapMarkers.showOnMap(x, z);
 - Hovering over a marker shows its name. Tapping it shows the coordinates and the distance, and lets the player
   save it as their own marker. Markers outside the visible area are shown at the edge.
 - `MapMarkers.unregister(id)` removes the markers. Registering the same ID again replaces the provider.
-- The ID of the app is `MapMarkers.APP_ID` (`mchandy:maps`).
+- The ID of the app is `MapMarkers.APP_ID` (`blockphone:maps`).
 
 ## Troubleshooting
 
@@ -284,12 +284,12 @@ Log messages of the phone are in German, the important ones are listed here.
 | The icon is labelled `app.myaddon.xy` | the translation is missing in `lang/en_us.json` |
 | "app … crashed" | the exact error is in the log (`latest.log`) |
 | Typed text is gone after resizing the window | restore the old text in `init()`, see the notes app |
-| `dev.mchandy:mchandy` not found | run `gradlew publishToMavenLocal` in the phone project or put the jar into `libs/` |
+| `dev.blockphone:blockphone` not found | run `gradlew publishToMavenLocal` in the Blockphone project or put the jar into `libs/` |
 
 ## Cheat sheet
 
 ```
-Packages       dev.mchandy.api.client (client only), dev.mchandy.api (server). Everything else is internal.
+Packages       dev.blockphone.api.client (client only), dev.blockphone.api (server). Everything else is internal.
 Register       RegisterPhoneAppsEvent (mod bus, Dist.CLIENT) -> event.register(PhoneApp.builder(ns, path).name().icon().screen(X::new).build())
 Page           class X extends PhoneAppScreen; render() is required; area x, y, width, height, right(), bottom(); about 138 pixels wide
 Input          mouseClicked/mouseScrolled/keyPressed/charTyped, true = handled; coordinates are already phone pixels

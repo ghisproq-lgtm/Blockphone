@@ -1,9 +1,9 @@
 package com.example.handynotizen.client;
 
 import com.example.handynotizen.HandyNotizen;
-import dev.mchandy.api.client.PhoneAppScreen;
-import dev.mchandy.api.client.PhoneStorage;
-import dev.mchandy.api.client.PhoneUi;
+import dev.blockphone.api.client.PhoneAppScreen;
+import dev.blockphone.api.client.PhoneStorage;
+import dev.blockphone.api.client.PhoneUi;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Die Notizen-App: Liste mit Notizen, unten ein Textfeld.
  * Enter oder "+" fuegt eine Notiz hinzu, das rote x loescht sie.
- * Gespeichert wird mit PhoneStorage (Datei config/mchandy/apps/handynotizen/notizen.json).
+ * Gespeichert wird mit PhoneStorage (Datei config/blockphone/apps/handynotizen/notizen.json).
  * Wo neue Notizen landen, stellt man in der Einstellungen-App um (siehe NotizenClient.NEUE_OBEN).
  */
 public class NotizenApp extends PhoneAppScreen {

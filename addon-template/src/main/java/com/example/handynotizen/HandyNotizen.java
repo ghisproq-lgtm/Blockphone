@@ -1,6 +1,6 @@
 package com.example.handynotizen;
 
-import dev.mchandy.api.PhoneServerApi;
+import dev.blockphone.api.PhoneServerApi;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,7 +10,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * Beispiel-Add-on fuer das MC-Handy. Die App selbst steht in client/NotizenApp.java,
+ * Beispiel-Add-on fuer Blockphone. Die App selbst steht in client/NotizenApp.java,
  * angemeldet wird sie in client/NotizenClient.java.
  */
 @Mod(HandyNotizen.MOD_ID)
