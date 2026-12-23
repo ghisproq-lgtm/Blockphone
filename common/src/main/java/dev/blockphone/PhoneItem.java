@@ -3,7 +3,13 @@ package dev.blockphone;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+//? if >=26.4 {
+/*import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
+*///?} else {
 import net.minecraft.world.InteractionResultHolder;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -23,6 +29,14 @@ public class PhoneItem extends Item {
         super(properties);
     }
 
+//? if >=26.4 {
+/*    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
+        if (level.isClientSide()) dev.blockphone.client.ClientHooks.openPhone();
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+    }
+*///?} else {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -33,14 +47,25 @@ public class PhoneItem extends Item {
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
+//?}
 
     /** Zusatzzeile mit der Gehaeusefarbe (nur bei gefaerbten Handys). */
     @Override
+//? if >=26.4 {
+/*    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> lines, TooltipFlag flag) {
+*///?} else {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+//?}
         DyeColor color = PhoneColor.get(stack);
         if (color != null) {
-            lines.add(Component.translatable("item.blockphone.phone.color",
-                    Component.translatable("color.minecraft." + color.getName())).withStyle(ChatFormatting.GRAY));
+            Component label = Component.translatable("item.blockphone.phone.color",
+                    Component.translatable("color.minecraft." + color.getName())).withStyle(ChatFormatting.GRAY);
+//? if >=26.4 {
+/*            lines.accept(label);
+*///?} else {
+            lines.add(label);
+//?}
         }
     }
 }

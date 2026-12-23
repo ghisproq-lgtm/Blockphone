@@ -1,8 +1,7 @@
 package dev.blockphone.server.call;
 
+import dev.blockphone.JsonFiles;
 import dev.blockphone.server.PrivacyManager;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.mojang.logging.LogUtils;
 import dev.blockphone.Blockphone;
@@ -15,10 +14,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import dev.blockphone.net.PacketDistributor;
 import org.slf4j.Logger;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -40,7 +36,6 @@ public final class MissedCalls {
     private MissedCalls() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     /** Derselbe Anrufer beim selben Spieler zaehlt hoechstens alle 10 Sekunden einmal (gegen Spam). */
     private static final long MIN_GAP_MS = 10_000;
     /** Hoechstens so viele offline Spieler mit verpassten Anrufen von einem Anrufer (gegen Spam). */
@@ -68,7 +63,7 @@ public final class MissedCalls {
         if (server.getPlayerList().getPlayer(target) != null) return; // online: normaler Anruf
         if (!CallManager.hasPhone(from)) return;
         if (!knownPlayer(server, target)) return; // keine ausgedachten Spieler
-        if (PrivacyManager.isBlocked(target, from.getUUID())) return; // blockiert: nichts merken
+        if (PrivacyManager.eitherBlocked(target, from.getUUID())) return; // blockiert: nichts merken
         int targets = 0;
         for (Map.Entry<String, LinkedHashMap<String, Entry>> e : data(server).entrySet()) {
             if (!e.getKey().equals(target.toString()) && e.getValue().containsKey(from.getUUID().toString())) targets++;
@@ -80,7 +75,7 @@ public final class MissedCalls {
     /** Jemand hat sich ausgeloggt, waehrend es bei ihm klingelte (aus CallManager.onLogout). */
     static void rangWhileLeaving(MinecraftServer server, UUID target, UUID caller, String callerName) {
         if (caller == null || caller.equals(target)) return;
-        if (PrivacyManager.isBlocked(target, caller)) return;
+        if (PrivacyManager.eitherBlocked(target, caller)) return;
         add(server, target, caller, callerName);
     }
 
@@ -106,7 +101,7 @@ public final class MissedCalls {
     }
 
     /** Spieler, der schon einmal auf diesem Server war (hat eine Spielerdatei). */
-    private static boolean knownPlayer(MinecraftServer server, UUID id) {
+    public static boolean knownPlayer(MinecraftServer server, UUID id) {
         return Files.exists(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat"));
     }
 
@@ -128,12 +123,13 @@ public final class MissedCalls {
             } catch (IllegalArgumentException ex) {
                 continue;
             }
-            if (PrivacyManager.isBlocked(p.getUUID(), caller)) continue; // inzwischen blockiert
+            if (PrivacyManager.eitherBlocked(p.getUUID(), caller)) continue; // inzwischen blockiert
             list.add(new Caller(caller, e.getValue().name == null ? "?" : e.getValue().name, e.getValue().count));
         }
         if (!list.isEmpty()) PacketDistributor.sendToPlayer(p, new MissedWhileOffline(list));
     }
 
+    // @dev
     /** Nur fuer den Testlauf: wie viele verpasste Anrufe von caller fuer target gemerkt sind. */
     public static int debugCount(MinecraftServer server, UUID target, UUID caller) {
         LinkedHashMap<String, Entry> mine = data(server).get(target.toString());
@@ -147,6 +143,7 @@ public final class MissedCalls {
         LinkedHashMap<String, Entry> mine = data(server).get(target.toString());
         if (mine != null && mine.get(caller.toString()) != null) mine.get(caller.toString()).last = 0; // Sperre aus
     }
+    // @end-dev
 
     // ------------------------------------------------------------ Ereignisse
 
@@ -170,11 +167,11 @@ public final class MissedCalls {
         if (data != null && f.equals(loadedFrom)) return data;
         data = new HashMap<>();
         loadedFrom = f;
-        if (Files.exists(f)) {
-            try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
+        if (!Files.notExists(f)) {
+            try {
                 Type t = new TypeToken<HashMap<String, LinkedHashMap<String, Entry>>>() {}.getType();
-                Map<String, LinkedHashMap<String, Entry>> loaded = GSON.fromJson(r, t);
-                if (loaded != null) data.putAll(loaded);
+                Map<String, LinkedHashMap<String, Entry>> loaded = JsonFiles.read(f, t);
+                data.putAll(loaded);
             } catch (Exception e) {
                 LOG.warn("Blockphone: could not load missed calls ({})", f, e);
             }
@@ -185,10 +182,7 @@ public final class MissedCalls {
     private static void save(MinecraftServer server) {
         Path f = file(server);
         try {
-            Files.createDirectories(f.getParent());
-            try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
-                GSON.toJson(data(server), w);
-            }
+            JsonFiles.write(f, data(server));
         } catch (Exception e) {
             LOG.warn("Blockphone: could not save missed calls ({})", f, e);
         }

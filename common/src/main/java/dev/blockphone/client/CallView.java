@@ -30,7 +30,7 @@ final class CallView {
     private static final int BTN_R = 9;
     private static final int ROW_H = 20;
 
-    private enum Btn { MIC, CAMERA, FLIP, WIDE, ADD, HANG_UP, DECLINE, ACCEPT }
+    private enum Btn { MIC, CAMERA, FLIP, WIDE, ADD, SPEAKER, HANG_UP, DECLINE, ACCEPT }
 
     private int x0, y0, x1, y1;
     private boolean sheet;
@@ -116,7 +116,11 @@ final class CallView {
                 + I18n.get("phone.blockphone.accept") + "   [" + BlockphoneClient.DECLINE.getTranslatedKeyMessage().getString()
                 + "] " + I18n.get("phone.blockphone.decline");
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(cx(), y1 - 16);
+*///?} else {
         g.pose().translate(cx(), y1 - 16, 0);
+//?}
         float sc = PhoneHd.snapScale(0.6f); // scharf: Schrift-Pixel ganze Bildpunkte
         g.pose().scale(sc, sc, 1f);
         g.drawCenteredString(font, keys, 0, 0, 0xFF8E8E93);
@@ -275,8 +279,8 @@ final class CallView {
     private void renderControls(GuiGraphics g, int mouseX, int mouseY, boolean active) {
         PhoneUi.roundedRect(g, x0 + 5, panelTop(), x1 - 5, y1 - 12, 8, 0xB01C1C1E);
         int by = buttonY();
-        int step = 21;
-        int bx = cx() - step * 5 / 2;
+        int step = 18;
+        int bx = cx() - step * 3;
         boolean muted = ClientCall.isMuted(), camOff = ClientCall.isCameraOff();
         controlButton(g, Btn.MIC, bx, by, muted, true, mouseX, mouseY);
         micIcon(g, bx, by, muted ? 0xFF1C1C1E : WHITE, muted, 1f);
@@ -291,10 +295,15 @@ final class CallView {
         boolean canAdd = active && ClientCall.canInvite();
         controlButton(g, Btn.ADD, bx + step * 4, by, sheet, canAdd, mouseX, mouseY);
         addIcon(g, bx + step * 4, by, sheet ? 0xFF1C1C1E : (canAdd ? WHITE : 0x80FFFFFF));
-        boolean hover = PhoneUi.inCircle(mouseX, mouseY, bx + step * 5, by, BTN_R);
+        int speakerX = bx + step * 5;
+        boolean speaker = ClientCall.speakerEnabled();
+        boolean canUseSpeaker = ClientCall.canUseSpeaker();
+        controlButton(g, Btn.SPEAKER, speakerX, by, speaker, canUseSpeaker, mouseX, mouseY);
+        speakerIcon(g, speakerX, by, speaker ? 0xFF1C1C1E : canUseSpeaker ? WHITE : 0x80FFFFFF);
+        boolean hover = PhoneUi.inCircle(mouseX, mouseY, bx + step * 6, by, BTN_R);
         if (hover) hovered = Btn.HANG_UP;
-        PhoneUi.circle(g, bx + step * 5, by, BTN_R + (hover ? 1 : 0), RED);
-        g.fill(bx + step * 5 - 5, by - 1, bx + step * 5 + 5, by + 2, WHITE);
+        PhoneUi.circle(g, bx + step * 6, by, BTN_R + (hover ? 1 : 0), RED);
+        g.fill(bx + step * 6 - 5, by - 1, bx + step * 6 + 5, by + 2, WHITE);
     }
 
     private void controlButton(GuiGraphics g, Btn b, int x, int y, boolean on, boolean enabled, int mouseX, int mouseY) {
@@ -326,6 +335,8 @@ final class CallView {
             case FLIP -> I18n.get(SelfieCamera.isBackCamera() ? "phone.blockphone.front_camera" : "phone.blockphone.back_camera") + flip;
             case WIDE -> I18n.get(SelfieCamera.isWide() ? "call.blockphone.normal" : "call.blockphone.wide");
             case ADD -> I18n.get(ClientCall.canInvite() ? "call.blockphone.add" : "call.blockphone.add_full");
+            case SPEAKER -> I18n.get(!ClientCall.canUseSpeaker() ? "call.blockphone.speaker_unavailable"
+                    : ClientCall.speakerEnabled() ? "call.blockphone.speaker_off" : "call.blockphone.speaker_on");
             case HANG_UP -> I18n.get("phone.blockphone.hang_up") + hang;
             case DECLINE -> I18n.get("phone.blockphone.decline") + hang;
             case ACCEPT -> I18n.get("phone.blockphone.accept") + " [" + BlockphoneClient.ACCEPT.getTranslatedKeyMessage().getString() + "]";
@@ -333,6 +344,13 @@ final class CallView {
     }
 
     // ------------------------------------------------------------ kleine Bildzeichen
+
+    private static void speakerIcon(GuiGraphics g, int x, int y, int color) {
+        g.fill(x - 6, y - 2, x - 2, y + 3, color);
+        g.fill(x - 3, y - 4, x, y + 5, color);
+        g.fill(x + 1, y - 2, x + 2, y + 3, color);
+        g.fill(x + 3, y - 4, x + 4, y + 5, color);
+    }
 
     private static void micIcon(GuiGraphics g, int x, int y, int color, boolean slash, float s) {
         if (s < 1f) {
@@ -465,7 +483,7 @@ final class CallView {
             return true;
         }
 
-        int by = buttonY(), step = 21, bx = cx() - step * 5 / 2;
+        int by = buttonY(), step = 18, bx = cx() - step * 3;
         boolean camOff = ClientCall.isCameraOff();
         if (PhoneUi.inCircle(mx, my, bx, by, BTN_R)) { ClientCall.setMuted(!ClientCall.isMuted()); return true; }
         if (PhoneUi.inCircle(mx, my, bx + step, by, BTN_R)) { ClientCall.setCameraOff(!camOff); return true; }
@@ -478,7 +496,8 @@ final class CallView {
             }
             return true;
         }
-        if (PhoneUi.inCircle(mx, my, bx + step * 5, by, BTN_R + 1)) { ClientCall.declineOrHangUp(); return true; }
+        if (PhoneUi.inCircle(mx, my, bx + step * 5, by, BTN_R)) { ClientCall.toggleSpeaker(); return true; }
+        if (PhoneUi.inCircle(mx, my, bx + step * 6, by, BTN_R + 1)) { ClientCall.declineOrHangUp(); return true; }
         if (sheet) sheet = false; // Klick daneben schliesst die Liste
         return true;
     }
@@ -503,7 +522,11 @@ final class CallView {
     private static void small(GuiGraphics g, String text, int x, int y, int color, boolean centered) {
         Font font = Minecraft.getInstance().font;
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(x, y);
+*///?} else {
         g.pose().translate(x, y, 0);
+//?}
         float sc = PhoneHd.snapScale(0.7f); // scharf: Schrift-Pixel ganze Bildpunkte
         g.pose().scale(sc, sc, 1f);
         if (centered) g.drawString(font, text, -font.width(text) / 2, 0, color, false);
@@ -531,7 +554,7 @@ final class CallView {
     static void blit(GuiGraphics g, Tex tex, int x, int y, int w, int h, float u0, float v0, float u1, float v1) {
         int scale = 10000;
         int uw = Math.round((u1 - u0) * scale), vh = Math.round((v1 - v0) * scale);
-        if (tex.flipped()) g.blit(tex.id(), x, y, w, h, u0 * scale, (1 - v0) * scale, uw, -vh, scale, scale);
-        else g.blit(tex.id(), x, y, w, h, u0 * scale, v0 * scale, uw, vh, scale, scale);
+        if (tex.flipped()) dev.blockphone.client.PhoneTextures.blit(g, tex.id(), x, y, w, h, u0 * scale, (1 - v0) * scale, uw, -vh, scale, scale);
+        else dev.blockphone.client.PhoneTextures.blit(g, tex.id(), x, y, w, h, u0 * scale, v0 * scale, uw, vh, scale, scale);
     }
 }

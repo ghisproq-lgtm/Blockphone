@@ -50,8 +50,10 @@ public class TotemApp extends PhoneAppScreen {
             "..............",
     };
 
+    // @dev
     /** Fuer den Testlauf: die gerade offene App. */
     static TotemApp open;
+    // @end-dev
 
     /** Nach einem Klick kurz sperren, bis der Server geantwortet hat (Inventar kommt zurueck). */
     private int waitTicks;
@@ -78,12 +80,16 @@ public class TotemApp extends PhoneAppScreen {
 
     @Override
     protected void init() {
+        // @dev
         open = this;
+        // @end-dev
     }
 
     @Override
     public void removed() {
+        // @dev
         if (open == this) open = null;
+        // @end-dev
     }
 
     @Override
@@ -118,15 +124,21 @@ public class TotemApp extends PhoneAppScreen {
         if (!send(insert)) return;
         waitTicks = 20;
         waitFor = insert;
+//? if >=26.4 {
+/*        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+*///?} else {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+//?}
     }
 
+    // @dev
     /** Fuer den Testlauf: Knopf druecken wie mit der Maus. */
     boolean debugPress() {
         if (!buttonActive) return false;
         mouseClicked(bx + 1, by + 1, 0);
         return true;
     }
+    // @end-dev
 
     // ------------------------------------------------------------ Zeichnen
 
@@ -135,7 +147,7 @@ public class TotemApp extends PhoneAppScreen {
         LocalPlayer player = minecraft.player;
         if (player == null) return;
         ItemStack phone = PhoneTotem.targetPhone(player);
-        boolean enabled = PhoneTotem.enabled();
+        boolean enabled = PhoneTotem.enabledOnClient();
         boolean inside = PhoneTotem.hasTotem(phone);
         boolean offhand = !phone.isEmpty() && phone == player.getItemInHand(InteractionHand.OFF_HAND);
 
@@ -153,8 +165,16 @@ public class TotemApp extends PhoneAppScreen {
             ItemStack shown = PhoneTotem.totem(phone);
             float s = PhoneUi.snapScale(2f);
             g.pose().pushPose();
+//? if >=26.4 {
+/*            g.pose().translate(PhoneUi.snap(sx + (slot - 16 * s) / 2f), PhoneUi.snap(sy + (slot - 16 * s) / 2f));
+*///?} else {
             g.pose().translate(PhoneUi.snap(sx + (slot - 16 * s) / 2f), PhoneUi.snap(sy + (slot - 16 * s) / 2f), 0);
+//?}
+//? if >=26.4 {
+/*            g.pose().scale(s, s);
+*///?} else {
             g.pose().scale(s, s, 1f);
+//?}
             g.renderItem(shown, 0, 0);
             g.pose().popPose();
         }

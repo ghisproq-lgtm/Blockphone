@@ -5,8 +5,13 @@ plugins {
     id 'idea'
 }
 
-version = mod_version
+apply from: rootProject.file('gradle/version.gradle')
 group = mod_group_id
+
+// Give Stonecutter a named input, but keep the harness compiled with main.
+sourceSets { devTest }
+sourceSets.main.java.source(sourceSets.devTest.java)
+tasks.named('compileDevTestJava') { enabled = false }
 
 apply from: rootProject.file('gradle/shared-sources.gradle')
 
@@ -68,7 +73,13 @@ neoForge {
     runs {
         client {
             client()
-            gameDirectory = rootProject.file('run')
+            gameDirectory = blockphoneMatrixGameDir ?: rootProject.file('run')
+            if (blockphoneMatrixGameDir != null && blockphoneMatrixRole != 'server') {
+                blockphoneMatrixProperties.each { key, value -> systemProperty key, value }
+                if (blockphoneMatrixUser != null) {
+                    programArguments.addAll '--username', blockphoneMatrixUser
+                }
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -308,7 +319,10 @@ neoForge {
 
         server {
             server()
-            gameDirectory = rootProject.file('run')
+            gameDirectory = blockphoneMatrixRole == 'server' ? blockphoneMatrixGameDir : rootProject.file('run')
+            if (blockphoneMatrixRole == 'server') {
+                blockphoneMatrixProperties.each { key, value -> systemProperty key, value }
+            }
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -415,7 +429,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
-            mod_version            : mod_version,
+            mod_version            : project.version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties

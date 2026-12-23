@@ -1,7 +1,6 @@
 package dev.blockphone.client.maps;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import dev.blockphone.JsonFiles;
 import com.google.gson.reflect.TypeToken;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
@@ -9,10 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.slf4j.Logger;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,7 +20,6 @@ import java.util.List;
  */
 public final class Waypoints {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /** Farben zum Auswaehlen. */
     static final int[] COLORS = {0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF0A84FF, 0xFFAF52DE};
@@ -83,13 +78,11 @@ public final class Waypoints {
         String player = mc.getUser().getName().replaceAll("[^A-Za-z0-9._-]", "_");
         file = mc.gameDirectory.toPath().resolve("config/blockphone/maps/" + player + "_" + key + ".json");
         list = new ArrayList<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        if (!Files.notExists(file)) {
+            try {
                 Type t = new TypeToken<List<Waypoint>>() {}.getType();
-                List<Waypoint> loaded = GSON.fromJson(r, t);
-                if (loaded != null) {
-                    for (Waypoint w : loaded) if (w != null && w.dim != null) list.add(w);
-                }
+                List<Waypoint> loaded = JsonFiles.read(file, t);
+                for (Waypoint w : loaded) if (w != null && w.dim != null) list.add(w);
             } catch (Exception e) {
                 LOG.warn("Blockphone: could not load map markers ({})", file, e);
             }
@@ -99,10 +92,7 @@ public final class Waypoints {
     public static void save() {
         if (file == null || list == null) return;
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(list, w);
-            }
+            JsonFiles.write(file, list);
         } catch (Exception e) {
             LOG.warn("Blockphone: could not save map markers", e);
         }

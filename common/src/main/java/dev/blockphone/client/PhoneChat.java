@@ -25,7 +25,19 @@ final class PhoneChat {
     private final List<PhotoHit> photoHits = new ArrayList<>();
     private static final int COLOR_BLUE = 0xFF0A84FF;
     private static final int COLOR_BUBBLE_OTHER = 0xFFE5E5EA;
+    private static final java.util.Map<UUID, String> DRAFTS = new java.util.HashMap<>();
     private UUID chatWith;
+
+    static void clearDrafts() { DRAFTS.clear(); }
+
+    String draft() { return DRAFTS.getOrDefault(chatWith, ""); }
+
+    void remember(String text) {
+        if (chatWith == null) return;
+        if (text.isEmpty()) DRAFTS.remove(chatWith);
+        else DRAFTS.put(chatWith, text);
+    }
+
     private String chatName = "";
     private int scroll;
     private final ChatExtras chatExtras = new ChatExtras();

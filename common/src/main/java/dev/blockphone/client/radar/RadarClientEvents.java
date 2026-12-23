@@ -18,7 +18,11 @@ public final class RadarClientEvents {
 
     public static void onClientTick() {
         LocatorBar.tick(Minecraft.getInstance());
-        LocatorBarTest.tick(Minecraft.getInstance());
-        RadarTest.tick(Minecraft.getInstance());
+        // @dev
+        if (dev.blockphone.client.DevHarness.AVAILABLE) {
+            LocatorBarTest.tick(Minecraft.getInstance());
+            RadarTest.tick(Minecraft.getInstance());
+        }
+        // @end-dev
     }
 }

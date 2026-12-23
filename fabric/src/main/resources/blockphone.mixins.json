@@ -7,13 +7,14 @@
     "MouseMixin",
     "InputMixin",
     "GuiMixin",
-    "HolderMixin",
+    "HolderMixin", "SelfieFigureMixin", "SelfieNameTagMixin",
     "ArmMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "mixins": [
-    "InventoryMixin"
+    "InventoryMixin",
+    "PlayerListMixin"
   ]
 }

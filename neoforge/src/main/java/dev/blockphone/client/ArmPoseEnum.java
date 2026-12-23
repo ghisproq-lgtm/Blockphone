@@ -10,5 +10,10 @@ public final class ArmPoseEnum {
 
     public static final EnumProxy<HumanoidModel.ArmPose> SELFIE = new EnumProxy<>(
             HumanoidModel.ArmPose.class, false,
+//? if >=26.4 {
+/*            false, // Einhaendige Selfie-Pose: Armhaltung der Nebenhand nicht ueberschreiben.
+            (IArmPoseTransformer) (model, state, arm) -> ArmPoses.applyFixed(model, state, arm, true));
+*///?} else {
             (IArmPoseTransformer) (model, entity, arm) -> ArmPoses.applyFixed(model, entity, arm));
+//?}
 }

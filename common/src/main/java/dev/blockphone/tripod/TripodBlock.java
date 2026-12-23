@@ -1,6 +1,8 @@
 package dev.blockphone.tripod;
 
+//? if <26.4 {
 import com.mojang.serialization.MapCodec;
+//?}
 import dev.blockphone.Blockphone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,13 +13,17 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if <26.4 {
 import net.minecraft.world.ItemInteractionResult;
+//?}
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+//? if <26.4 {
 import net.minecraft.world.level.LevelAccessor;
+//?}
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -48,7 +54,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Alles, was oben passiert, wird an den unteren Teil weitergegeben.
  */
 public class TripodBlock extends BaseEntityBlock {
+//? if <26.4 {
     public static final MapCodec<TripodBlock> CODEC = simpleCodec(TripodBlock::new);
+//?}
     public static final IntegerProperty ROTATION = BlockStateProperties.ROTATION_16;
     /** Unten = das eigentliche Stativ (mit Block-Objekt), oben = Kopf und Handy (nur Umriss, keine Kollision). */
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
@@ -103,14 +111,16 @@ public class TripodBlock extends BaseEntityBlock {
     }
 
     public TripodBlock(Properties properties) {
-        super(properties);
+        super(properties.forceSolidOn()); // Fluessigkeiten ersetzen keine Haelfte; die Kollision bleibt schmal.
         registerDefaultState(stateDefinition.any().setValue(ROTATION, 0).setValue(HALF, DoubleBlockHalf.LOWER));
     }
 
+//? if <26.4 {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
+//?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -152,7 +162,7 @@ public class TripodBlock extends BaseEntityBlock {
             }
             return;
         }
-        if (!there.canBeReplaced() || !there.getFluidState().isEmpty() || up.getY() >= level.getMaxBuildHeight()) return;
+        if (!there.canBeReplaced() || !there.getFluidState().isEmpty() || level.isOutsideBuildHeight(up)) return;
         level.setBlock(up, lower.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
@@ -164,8 +174,9 @@ public class TripodBlock extends BaseEntityBlock {
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         // oben muss Platz fuer das Handy sein
         BlockPos pos = ctx.getClickedPos();
-        if (pos.getY() >= ctx.getLevel().getMaxBuildHeight() - 1) return null;
-        if (!ctx.getLevel().getBlockState(pos.above()).canBeReplaced(ctx)) return null;
+        if (ctx.getLevel().isOutsideBuildHeight(pos.above())) return null;
+        BlockState above = ctx.getLevel().getBlockState(pos.above());
+        if (!above.canBeReplaced(ctx) || !above.getFluidState().isEmpty()) return null;
         return defaultBlockState().setValue(ROTATION, RotationSegment.convertToSegment(ctx.getRotation()));
     }
 
@@ -183,7 +194,11 @@ public class TripodBlock extends BaseEntityBlock {
     protected RenderShape getRenderShape(BlockState state) {
         // alles zeichnet der TripodRenderer (Beine muessen frei drehbar sein, nicht nur in 90-Grad-Schritten);
         // der obere Teil ist unsichtbar, Kopf und Handy gehoeren zum Bild des unteren
+//? if >=26.4 {
+/*        return RenderShape.INVISIBLE;
+*///?} else {
         return isLower(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.INVISIBLE;
+//?}
     }
 
     @Override
@@ -219,15 +234,34 @@ public class TripodBlock extends BaseEntityBlock {
         return isLower(state) ? new TripodBlockEntity(pos, state) : null;
     }
 
-    /** Der obere Teil verschwindet, wenn der untere weg ist. */
+    /** Eine Haelfte ohne ihren passenden Gegenpart darf nicht stehen bleiben. */
+    private boolean lostOtherHalf(BlockState state, Direction dir, BlockState neighbor) {
+        boolean lower = isLower(state);
+        return dir == (lower ? Direction.UP : Direction.DOWN)
+                && (!neighbor.is(this) || isLower(neighbor) == lower);
+    }
+
+//? if >=26.4 {
+/*    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+                                     net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos,
+                                     Direction dir, BlockPos neighborPos, BlockState neighbor,
+                                     net.minecraft.util.RandomSource random) {
+        if (lostOtherHalf(state, dir, neighbor)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return super.updateShape(state, level, ticks, pos, dir, neighborPos, neighbor, random);
+    }
+*///?} else {
     @Override
     protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {
-        if (!isLower(state) && dir == Direction.DOWN && !(neighbor.is(this) && isLower(neighbor))) {
+        if (lostOtherHalf(state, dir, neighbor)) {
             return Blocks.AIR.defaultBlockState();
         }
         return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
     }
+//?}
 
     /**
      * Wer den oberen Teil abbaut, baut das ganze Stativ ab (im Kreativmodus ohne Drop).
@@ -254,27 +288,67 @@ public class TripodBlock extends BaseEntityBlock {
 
     /** Rechtsklick mit einem Gegenstand: nur das Handy macht etwas, alles andere wird normal benutzt. */
     @Override
+//? if >=26.4 {
+/*    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+*///?} else {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+//?}
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+//? if >=26.4 {
+/*        if (stack.isEmpty()) return InteractionResult.TRY_WITH_EMPTY_HAND;
+*///?} else {
         if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+//?}
         if (!isLower(state)) {
             // Klick auf Kopf oder Handy: gilt fuer das Stativ darunter
             BlockState lower = level.getBlockState(pos.below());
+//? if >=26.4 {
+/*            if (!lower.is(this) || !isLower(lower)) return InteractionResult.FAIL;
+*///?} else {
             if (!lower.is(this) || !isLower(lower)) return ItemInteractionResult.FAIL;
+//?}
             return useItemOn(stack, lower, level, pos.below(), player, hand, hit);
         }
+//? if >=26.4 {
+/*        if (!stack.is(Blockphone.PHONE.get())) return InteractionResult.PASS;
+*///?} else {
         if (!stack.is(Blockphone.PHONE.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+//?}
+//? if >=26.4 {
+/*        if (!(level.getBlockEntity(pos) instanceof TripodBlockEntity be)) return InteractionResult.FAIL;
+*///?} else {
         if (!(level.getBlockEntity(pos) instanceof TripodBlockEntity be)) return ItemInteractionResult.FAIL;
+//?}
+//? if >=26.4 {
+/*        if (level.isClientSide) return be.hasPhone() ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
+*///?} else {
         if (level.isClientSide) return be.hasPhone() ? ItemInteractionResult.CONSUME : ItemInteractionResult.SUCCESS;
+//?}
 
         ServerPlayer sp = (ServerPlayer) player;
         if (be.hasPhone()) {
+            //? if >=26.4 {
+            /*sp.sendOverlayMessage(Component.translatable("tripod.blockphone.occupied"));
+            *///?} else {
             sp.displayClientMessage(Component.translatable("tripod.blockphone.occupied"), true);
+            //?}
+//? if >=26.4 {
+/*            return InteractionResult.CONSUME;
+*///?} else {
             return ItemInteractionResult.CONSUME;
+//?}
         }
         if (TripodManager.hasPhoneOnTripod(sp)) {
+            //? if >=26.4 {
+            /*sp.sendOverlayMessage(Component.translatable("tripod.blockphone.already_placed"));
+            *///?} else {
             sp.displayClientMessage(Component.translatable("tripod.blockphone.already_placed"), true);
+            //?}
+//? if >=26.4 {
+/*            return InteractionResult.CONSUME;
+*///?} else {
             return ItemInteractionResult.CONSUME;
+//?}
         }
         placeTop(level, pos, state);
         ItemStack one = stack.copyWithCount(1);
@@ -284,8 +358,16 @@ public class TripodBlock extends BaseEntityBlock {
         dev.blockphone.server.PhoneAdvancements.award(sp, dev.blockphone.server.PhoneAdvancements.TRIPOD);
         level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1f, 1.2f);
         // Hinweis mit der Taste, die der Spieler fuer "Handy oeffnen" belegt hat (loest der Client auf)
+        //? if >=26.4 {
+        /*sp.sendOverlayMessage(Component.translatable("tripod.blockphone.placed", Component.keybind(OPEN_KEY)));
+        *///?} else {
         sp.displayClientMessage(Component.translatable("tripod.blockphone.placed", Component.keybind(OPEN_KEY)), true);
+        //?}
+//? if >=26.4 {
+/*        return InteractionResult.SUCCESS;
+*///?} else {
         return ItemInteractionResult.SUCCESS;
+//?}
     }
 
     /** Rechtsklick mit leerer Hand: Handy herausnehmen. Mit Shift: drehen. */
@@ -307,7 +389,11 @@ public class TripodBlock extends BaseEntityBlock {
 
         if (player.isSecondaryUseActive()) {
             if (be.hasPhone() && !TripodManager.mayUse(sp, be)) {
+                //? if >=26.4 {
+                /*sp.sendOverlayMessage(TripodManager.notYours(be));
+                *///?} else {
                 sp.displayClientMessage(TripodManager.notYours(be), true);
+                //?}
                 return InteractionResult.CONSUME;
             }
             // Beine bleiben stehen (falls das Stativ ohne Aufstellen entstand: jetzt festhalten), nur der Kopf dreht
@@ -316,16 +402,31 @@ public class TripodBlock extends BaseEntityBlock {
             BlockState turned = state.setValue(ROTATION, rot);
             level.setBlock(pos, turned, Block.UPDATE_ALL);
             placeTop(level, pos, turned); // oberer Teil dreht mit
+//? if >=26.4 {
+/*            if (getSounds(state).isPresent()) {
+                level.registryAccess().get(getSounds(state).orElseThrow()).flatMap(sound -> sound.value().hitSound())
+                        .ifPresent(sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, 0.6f, 1.6f));
+            }
+*///?} else {
             level.playSound(null, pos, SoundEvents.LANTERN_HIT, SoundSource.BLOCKS, 0.6f, 1.6f);
+//?}
             return InteractionResult.CONSUME;
         }
 
         if (!be.hasPhone()) {
+            //? if >=26.4 {
+            /*sp.sendOverlayMessage(Component.translatable("tripod.blockphone.empty_hint"));
+            *///?} else {
             sp.displayClientMessage(Component.translatable("tripod.blockphone.empty_hint"), true);
+            //?}
             return InteractionResult.CONSUME;
         }
         if (!TripodManager.mayUse(sp, be)) {
+            //? if >=26.4 {
+            /*sp.sendOverlayMessage(TripodManager.notYours(be));
+            *///?} else {
             sp.displayClientMessage(TripodManager.notYours(be), true);
+            //?}
             return InteractionResult.CONSUME;
         }
         java.util.UUID owner = be.owner();
@@ -336,6 +437,7 @@ public class TripodBlock extends BaseEntityBlock {
         return InteractionResult.CONSUME;
     }
 
+//? if <26.4 {
     /** Abgebaut, gesprengt, ersetzt: das Handy geht an den Besitzer zurueck (oder faellt heraus). */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
@@ -348,4 +450,5 @@ public class TripodBlock extends BaseEntityBlock {
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+//?}
 }

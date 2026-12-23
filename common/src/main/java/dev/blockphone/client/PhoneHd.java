@@ -1,12 +1,22 @@
 package dev.blockphone.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+//? if <26.4 {
 import com.mojang.blaze3d.platform.GlStateManager;
+//?}
 import dev.blockphone.BlockphoneConfig;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.AbstractTexture;
+//?}
+//? if <26.4 {
 import net.minecraft.server.packs.resources.ResourceManager;
+//?}
+//? if <26.4 {
 import org.lwjgl.opengl.GL11;
+//?}
+//? if <26.4 {
 import org.lwjgl.opengl.GL30;
+//?}
 
 /**
  * Scharfer Handy-Bildschirm im Minecraft-Stil: Jeder Handy-Pixel wird immer zu genau gleich vielen
@@ -86,6 +96,26 @@ public final class PhoneHd {
      * Macht die Farbtextur eines RenderTarget unter einem Namen verfuegbar, mit harten Pixeln
      * (kein Weichzeichnen) und kleineren Stufen fuer weite Entfernung wie bei Minecraft-Bloecken.
      */
+//? if >=26.4 {
+/*    static final class TargetTexture implements net.minecraft.client.renderer.texture.TextureHandle {
+        private final RenderTarget target;
+
+        TargetTexture(RenderTarget target) {
+            this.target = target;
+        }
+
+        @Override
+        public com.mojang.renderpearl.api.textures.GpuTextureView textureView() {
+            return target.getColorTextureView();
+        }
+
+        @Override
+        public com.mojang.renderpearl.api.textures.GpuSampler sampler() {
+            return com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+                    .getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST);
+        }
+    }
+*///?} else {
     static final class TargetTexture extends AbstractTexture {
         private final RenderTarget target;
 
@@ -118,4 +148,5 @@ public final class PhoneHd {
         @Override
         public void load(ResourceManager resourceManager) {}
     }
+//?}
 }

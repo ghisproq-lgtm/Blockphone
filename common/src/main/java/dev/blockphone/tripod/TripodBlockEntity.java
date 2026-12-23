@@ -75,6 +75,19 @@ public class TripodBlockEntity extends BlockEntity {
         return out;
     }
 
+    //? if >=26.4 {
+    /*@Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel && hasPhone()) {
+            UUID previousOwner = owner;
+            ItemStack previousPhone = take();
+            TripodManager.cleared(serverLevel.getServer(), previousOwner);
+            TripodManager.giveBack(serverLevel, pos, previousPhone, previousOwner, null);
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+    *///?}
+
     private void changed() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -82,6 +95,35 @@ public class TripodBlockEntity extends BlockEntity {
         }
     }
 
+//? if >=26.4 {
+/*    @Override
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput out) {
+        super.saveAdditional(out);
+        if (legRot >= 0) out.putInt("LegRot", legRot);
+        if (hasPhone()) {
+            out.store("Phone", ItemStack.OPTIONAL_CODEC, phone);
+            out.store("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
+            out.putString("OwnerName", ownerName);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput in) {
+        super.loadAdditional(in);
+        legRot = in.getIntOr("LegRot", -1);
+        owner = in.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        phone = owner == null ? ItemStack.EMPTY : in.read("Phone", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+        ownerName = phone.isEmpty() ? "" : in.getStringOr("OwnerName", "");
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
+        CompoundTag tag = saveWithoutMetadata(registries);
+        // Auch ein leeres Stativ muss seinen vorherigen Client-Zustand ueberschreiben.
+        tag.putBoolean("Sync", true);
+        return tag;
+    }
+*///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -116,6 +158,7 @@ public class TripodBlockEntity extends BlockEntity {
         tag.putBoolean("Sync", true);
         return tag;
     }
+//?}
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {

@@ -18,6 +18,10 @@ public final class Platform {
         return CommonHooks.onLivingUseTotem(player, source, stack, hand);
     }
     public static void clearEffects(ServerPlayer player) {
+//? if >=26.4 {
+/*        player.removeAllEffects(); // Wie der Totem-Verbrauch in Minecraft 26.4.1.
+*///?} else {
         player.removeEffectsCuredBy(EffectCures.PROTECTED_BY_TOTEM);
+//?}
     }
 }

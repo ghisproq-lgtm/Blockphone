@@ -15,6 +15,17 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class BlockphoneFabric implements ModInitializer {
+    /** Fabric meldet den Beitritt, bevor der Spieler in der Spielerliste steht. Deshalb erst am Ende des Ticks begruessen. */
+    private static final java.util.List<ServerPlayer> JOINING = new java.util.ArrayList<>();
+
+    // PlayerList.remove laeuft im Server-Thread, auch bei einem Verbindungsabbruch.
+    public static void leaving(ServerPlayer player) {
+        JOINING.remove(player);
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+            PhoneEvents.onLogout(player);
+        }
+    }
+
     @Override
     public void onInitialize() {
         PhoneColor.register();
@@ -30,15 +41,31 @@ public final class BlockphoneFabric implements ModInitializer {
                             for (var dye : net.minecraft.world.item.DyeColor.values()) output.accept(PhoneColor.phone(dye));
                             output.accept(Tripods.TRIPOD_ITEM.get());
                         }).build());
-        dev.blockphone.net.ModNetwork.register(new dev.blockphone.net.PayloadRegistrar());
+        var network = new dev.blockphone.net.PayloadRegistrar();
+        dev.blockphone.net.ModNetwork.register(network);
+        dev.blockphone.net.Protocol.register(network);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            PhoneEvents.onLogin(handler.player);
-            TripodManager.sendStatus(handler.player);
+            PrivacyManager.enterWorld(server);
+            JOINING.add(handler.player);
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PhoneEvents.onLogout(handler.player));
-        ServerTickEvents.END_SERVER_TICK.register(PhoneEvents::onServerTick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> PhoneEvents.onServerStopped());
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (!JOINING.isEmpty()) {
+                var joined = java.util.List.copyOf(JOINING);
+                JOINING.clear();
+                for (ServerPlayer p : joined) {
+                    if (server.getPlayerList().getPlayer(p.getUUID()) != p || Platform.fake(p)) continue;
+                    PhoneEvents.onLogin(p);
+                    TripodManager.sendStatus(p);
+                }
+            }
+            PhoneEvents.onServerTick(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            JOINING.clear();
+            PhoneEvents.onServerStopped();
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents.COPY_FROM.register((old, player, alive) -> {
+            if (old.getInventory() instanceof KeptPhonesHolder h) h.blockphone$flushKeptPhones();
             if (alive || old.isSpectator() || !BlockphoneConfig.KEEP_PHONE_ON_DEATH.get()
                     || old.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) return;
             var inv = old.getInventory();

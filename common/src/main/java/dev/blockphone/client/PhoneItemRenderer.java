@@ -7,15 +7,46 @@ import dev.blockphone.api.client.GameClock;
 import dev.blockphone.net.Payloads.Note;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+//? if >=26.4 {
+/*import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.serialization.MapCodec;
+import dev.blockphone.PhoneColor;
+import net.minecraft.client.color.item.Constant;
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
+import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.ModelRenderProperties;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix4fc;
+import org.joml.Vector3fc;
+*///?} else {
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
+//?}
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -27,6 +58,11 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+//? if >=26.4 {
+/*import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+*///?}
 
 /**
  * Zeichnet das Handy als 3D-Objekt (Modell item/phone_body) und darauf einen
@@ -34,6 +70,15 @@ import java.util.Locale;
  * Anrufe und den Videoanruf mit Kamerabild. Fremde Handys zeigen den Zustand,
  * den der Server fuer ihren Besitzer schickt.
  */
+//? if >=26.4 {
+/*public class PhoneItemRenderer {
+    private static final ResourceLocation PHONE_ID = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone");
+    private static final ResourceLocation BODY_ID = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone_body");
+    private static final ResourceLocation ICON_ID = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone_icon");
+    private static final ResourceLocation ICON_TINT_ID = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone_icon_tint");
+    private static final ResourceLocation WHITE_TEX = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "dynamic/white");
+    private static boolean whiteReady;
+*///?} else {
 public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
     public static final ModelResourceLocation BODY_MODEL = ClientPlatform.standalone(
             ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone_body"));
@@ -42,6 +87,7 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
     /** Inventar-Symbol fuer gefaerbte Handys: wie phone_icon, dazu der Rahmen als Ebene 1 zum Einfaerben. */
     public static final ModelResourceLocation ICON_TINT_MODEL = ClientPlatform.standalone(
             ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "item/phone_icon_tint"));
+//?}
 
     // Bildschirmflaeche im Modell (Blockeinheiten 0..1), passend zu phone_body.json
     private static final float SX0 = 5.4f / 16f;
@@ -55,7 +101,11 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final float S = (SX1 - SX0) / W;
     static final float H = (SY1 - SY0) / S;
 
+//? if >=26.4 {
+/*    private static final int FULL = LightCoordsUtil.FULL_BRIGHT;
+*///?} else {
     private static final int FULL = LightTexture.FULL_BRIGHT;
+//?}
     private static final int WHITE = 0xFFFFFFFF;
 
     /** Welcher Spieler gerade gezeichnet wird (gesetzt in RenderPlayerEvent). */
@@ -64,6 +114,185 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
     public static void pushHolder(Player p) { HOLDERS.push(p); }
     public static void popHolder() { if (!HOLDERS.isEmpty()) HOLDERS.pop(); }
 
+//? if >=26.4 {
+/*    private static ResourceLocation whiteTex() {
+        if (!whiteReady) {
+            NativeImage img = new NativeImage(1, 1, false);
+            img.setPixel(0, 0, 0xFFFFFFFF);
+            PhoneImageTexture.register(WHITE_TEX, img).upload();
+            whiteReady = true;
+        }
+        return WHITE_TEX;
+    }
+
+    private record RenderArg(ItemStack stack, ItemDisplayContext ctx, UUID holderId, boolean self,
+                             AbstractClientPlayer selfPlayer, boolean leftHand, boolean filming, boolean flip) {}
+
+    public static final class Unbaked implements ItemModel.Unbaked {
+        public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
+
+        @Override
+        public MapCodec<? extends ItemModel.Unbaked> type() { return MAP_CODEC; }
+
+        @Override
+        public void resolveDependencies(ResolvableModel.Resolver resolver) {
+            resolver.markDependency(PHONE_ID);
+            resolver.markDependency(BODY_ID);
+            resolver.markDependency(ICON_ID);
+            resolver.markDependency(ICON_TINT_ID);
+        }
+
+        @Override
+        public ItemModel bake(ItemModel.BakingContext ctx, Matrix4fc transform) {
+            ModelBaker baker = ctx.blockModelBaker();
+            ResolvedModel propsModel = baker.getModel(PHONE_ID);
+            ModelRenderProperties props = ModelRenderProperties.fromResolvedModel(baker, propsModel, propsModel.getTopTextureSlots());
+
+            ResolvedModel bodyModel = baker.getModel(BODY_ID);
+            QuadCollection bodyQuads = bodyModel.bakeTopGeometry(bodyModel.getTopTextureSlots(), baker, BlockModelRotation.IDENTITY);
+            PhoneTint.bakeBody(bodyQuads.getAll(), baker.materials());
+
+            ItemModel iconModel = new CuboidItemModelWrapper.Unbaked(ICON_ID, Optional.empty(), List.of()).bake(ctx, transform);
+            ItemTintSource keep = new Constant(-1);
+            ItemTintSource colorTint = new ItemTintSource() {
+                @Override
+                public int calculate(ItemStack stack, ClientLevel level, LivingEntity entity) {
+                    int t = PhoneColor.tint(stack);
+                    return t != -1 ? (0xFF000000 | t) : -1;
+                }
+
+                @Override
+                public MapCodec<? extends ItemTintSource> type() { return Constant.MAP_CODEC; }
+            };
+            ItemModel iconTintModel = new CuboidItemModelWrapper.Unbaked(ICON_TINT_ID, Optional.empty(), List.of(keep, colorTint)).bake(ctx, transform);
+
+            Vector3fc[] extents = CuboidItemModelWrapper.computeExtents(bodyQuads.getAll());
+            PhoneSpecial special = new PhoneSpecial(extents);
+            return new PhoneItemModel(iconModel, iconTintModel, props, transform, extents, special);
+        }
+    }
+
+    private static final class PhoneItemModel implements ItemModel {
+        private final ItemModel iconModel, iconTintModel;
+        private final ModelRenderProperties props;
+        private final Matrix4fc transform;
+        private final Vector3fc[] extents;
+        private final PhoneSpecial special;
+
+        PhoneItemModel(ItemModel iconModel, ItemModel iconTintModel, ModelRenderProperties props,
+                       Matrix4fc transform, Vector3fc[] extents, PhoneSpecial special) {
+            this.iconModel = iconModel;
+            this.iconTintModel = iconTintModel;
+            this.props = props;
+            this.transform = transform;
+            this.extents = extents;
+            this.special = special;
+        }
+
+        @Override
+        public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver,
+                           ItemDisplayContext ctx, ClientLevel level, ItemOwner owner, int seed) {
+            if (ctx == ItemDisplayContext.GUI) {
+                (PhoneColor.get(stack) != null ? iconTintModel : iconModel)
+                        .update(state, stack, resolver, ctx, level, owner, seed);
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            LivingEntity holder = owner != null ? owner.asLivingEntity() : HOLDERS.peek();
+            boolean firstPerson = ctx.firstPerson();
+            boolean thirdPerson = ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                    || ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            boolean leftHand = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                    || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+            boolean filming = holder != null && ArmPoses.isFilming(holder);
+            boolean self = firstPerson || holder == null || holder == mc.player;
+            UUID holderId = holder != null ? holder.getUUID() : (mc.player != null && firstPerson ? mc.player.getUUID() : null);
+            AbstractClientPlayer selfPlayer = firstPerson
+                    ? (holder instanceof AbstractClientPlayer p ? p : mc.player) : null;
+            boolean flip = thirdPerson; // Die Display-Seite bleibt beim Wechsel in den Anruf stabil.
+
+            state.appendModelIdentityElement(this);
+            state.setAnimated();
+            ItemStackRenderState.LayerRenderState layer = state.newLayer();
+            layer.setExtents(() -> extents);
+            layer.setLocalTransform(transform);
+            props.applyToLayer(layer, ctx);
+            layer.setupSpecialModel(special, new RenderArg(
+                    stack.copy(), ctx, holderId, self, selfPlayer, leftHand, filming, flip));
+        }
+    }
+
+    private static final class PhoneSpecial implements SpecialModelRenderer<RenderArg> {
+        private final Vector3fc[] extents;
+
+        PhoneSpecial(Vector3fc[] extents) { this.extents = extents; }
+
+        @Override
+        public RenderArg extractArgument(ItemStack stack) { return null; }
+
+        @Override
+        public void getExtents(Consumer<Vector3fc> consumer) {
+            for (Vector3fc v : extents) consumer.accept(v);
+        }
+
+        @Override
+        public void submit(RenderArg arg, PoseStack pose, SubmitNodeCollector collector,
+                           int light, int overlay, boolean hasFoil, int outline) {
+            if (arg == null) return;
+            Minecraft mc = Minecraft.getInstance();
+            boolean thirdPerson = arg.ctx() == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                    || arg.ctx() == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            boolean firstPerson = arg.ctx().firstPerson();
+            if (thirdPerson && SelfieCamera.hideOwnPhone() && arg.self()) return;
+
+            if (firstPerson && arg.selfPlayer() != null) {
+                FirstPersonArm.submit(arg.selfPlayer(), arg.leftHand(), arg.filming(), pose, collector, light);
+            }
+
+            pose.pushPose();
+            if (arg.flip()) {
+                pose.translate(0.5f, 0.5f, 0.5f);
+                pose.rotateDegrees(com.mojang.math.Axis.YP, 180);
+                pose.translate(-0.5f, -0.5f, -0.5f);
+            }
+            try {
+                PhoneTint.submitBody(arg.stack(), arg.ctx(), pose, collector, light, overlay);
+                if (!firstPerson && !thirdPerson) return;
+
+                pose.pushPose();
+                pose.translate(SX0, SY1, SZ);
+                pose.scale(S, -S, S);
+                UUID id = arg.self() ? (mc.player != null ? mc.player.getUUID() : null) : arg.holderId();
+                Tex screen = id != null ? HandScreens.get(id, arg.self()) : null;
+                if (screen != null) {
+                    drawScreenImage(pose, collector, screen);
+                } else {
+                    Player holder = arg.holderId() != null && mc.level != null ? mc.level.getPlayerByUUID(arg.holderId()) : null;
+                    PhoneView view = arg.self() ? PhoneView.forSelf() : (holder != null ? PhoneView.of(holder) : null);
+                    if (view != null) {
+                        Canvas c = new Canvas(mc.font);
+                        drawScreen(c, view);
+                        c.flush(pose, collector);
+                    }
+                }
+                pose.popPose();
+            } finally {
+                pose.popPose();
+            }
+        }
+    }
+
+    private static void drawScreenImage(PoseStack pose, SubmitNodeCollector collector, Tex tex) {
+        collector.submitCustomGeometry(pose, RenderTypes.text(tex.id()), (entry, vc) -> {
+            Matrix4f m = entry.pose();
+            float v0 = tex.v(0), v1 = tex.v(1);
+            vc.addVertex(m, 0, 0, 0).setColor(WHITE).setUv(0, v0).setLight(FULL);
+            vc.addVertex(m, 0, H, 0).setColor(WHITE).setUv(0, v1).setLight(FULL);
+            vc.addVertex(m, W, H, 0).setColor(WHITE).setUv(1, v1).setLight(FULL);
+            vc.addVertex(m, W, 0, 0).setColor(WHITE).setUv(1, v0).setLight(FULL);
+        });
+    }
+*///?} else {
     public PhoneItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
@@ -151,6 +380,7 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
         vc.addVertex(m, W, H, 0).setColor(WHITE).setUv(1, v1).setLight(FULL);
         vc.addVertex(m, W, 0, 0).setColor(WHITE).setUv(1, v0).setLight(FULL);
     }
+//?}
 
     static void drawScreen(Canvas c, PhoneView v) {
         switch (v.state()) {
@@ -535,6 +765,90 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
             return font.plainSubstrByWidth(text, max - font.width(dots)) + dots;
         }
 
+//? if >=26.4 {
+/*        void drawGui(GuiGraphics g) {
+            int k = Math.max(1, grid);
+            List<Float> layers = new ArrayList<>();
+            for (Rect r : rects) if (!layers.contains(r.layer)) layers.add(r.layer);
+            for (Image i : images) if (!layers.contains(i.layer)) layers.add(i.layer);
+            layers.sort(Float::compare);
+
+            for (float layer : layers) {
+                for (Rect r : rects) {
+                    if (r.layer != layer) continue;
+                    g.pose().pushMatrix();
+                    g.pose().scale(1f / k, 1f / k);
+                    g.fillGradient(Math.round(r.x0 * k), Math.round(r.y0 * k),
+                            Math.round(r.x1 * k), Math.round(r.y1 * k), r.top, r.bottom);
+                    g.pose().popMatrix();
+                }
+                for (Image i : images) {
+                    if (i.layer != layer) continue;
+                    g.pose().pushMatrix();
+                    g.pose().scale(1f / k, 1f / k);
+                    g.blit(i.tex.id(), Math.round(i.x0 * k), Math.round(i.y0 * k),
+                            Math.round(i.x1 * k), Math.round(i.y1 * k),
+                            i.u0, i.u1, i.tex.v(i.v0), i.tex.v(i.v1));
+                    g.pose().popMatrix();
+                }
+                g.nextStratum();
+            }
+            for (Text t : texts) {
+                g.pose().pushMatrix();
+                g.pose().translate(t.x, t.y);
+                g.pose().scale(t.scale, t.scale);
+                int dx = t.centered ? Math.round(-font.width(t.text) / 2f) : 0;
+                g.text(font, t.text, dx, 0, t.color, false);
+                g.pose().popMatrix();
+            }
+        }
+
+        void flush(PoseStack pose, SubmitNodeCollector collector) {
+            List<Float> layers = new ArrayList<>();
+            for (Rect r : rects) if (!layers.contains(r.layer)) layers.add(r.layer);
+            for (Image i : images) if (!layers.contains(i.layer)) layers.add(i.layer);
+            layers.sort(Float::compare);
+
+            int orderIdx = 0;
+            for (float layer : layers) {
+                float z = layer * 0.3f;
+                List<Rect> layerRects = new ArrayList<>();
+                for (Rect r : rects) if (r.layer == layer) layerRects.add(r);
+                if (!layerRects.isEmpty()) {
+                    collector.order(orderIdx++).submitCustomGeometry(pose, RenderTypes.text(whiteTex()), (entry, vc) -> {
+                        Matrix4f m = entry.pose();
+                        for (Rect r : layerRects) {
+                            vc.addVertex(m, r.x0, r.y0, z).setColor(r.top).setUv(0.5f, 0.5f).setLight(FULL);
+                            vc.addVertex(m, r.x0, r.y1, z).setColor(r.bottom).setUv(0.5f, 0.5f).setLight(FULL);
+                            vc.addVertex(m, r.x1, r.y1, z).setColor(r.bottom).setUv(0.5f, 0.5f).setLight(FULL);
+                            vc.addVertex(m, r.x1, r.y0, z).setColor(r.top).setUv(0.5f, 0.5f).setLight(FULL);
+                        }
+                    });
+                }
+                for (Image i : images) {
+                    if (i.layer != layer) continue;
+                    collector.order(orderIdx++).submitCustomGeometry(pose, RenderTypes.text(i.tex.id()), (entry, vc) -> {
+                        Matrix4f m = entry.pose();
+                        float v0 = i.tex.v(i.v0), v1 = i.tex.v(i.v1);
+                        vc.addVertex(m, i.x0, i.y0, z).setColor(WHITE).setUv(i.u0, v0).setLight(FULL);
+                        vc.addVertex(m, i.x0, i.y1, z).setColor(WHITE).setUv(i.u0, v1).setLight(FULL);
+                        vc.addVertex(m, i.x1, i.y1, z).setColor(WHITE).setUv(i.u1, v1).setLight(FULL);
+                        vc.addVertex(m, i.x1, i.y0, z).setColor(WHITE).setUv(i.u1, v0).setLight(FULL);
+                    });
+                }
+            }
+            OrderedSubmitNodeCollector textOrder = collector.order(orderIdx);
+            for (Text t : texts) {
+                pose.pushPose();
+                pose.translate(t.x, t.y, 3f);
+                pose.scale(t.scale, t.scale, 1f);
+                float dx = t.centered ? -font.width(t.text) / 2f : 0f;
+                textOrder.submitText(pose, dx, 0f, Component.literal(t.text).getVisualOrderText(),
+                        false, Font.DisplayMode.NORMAL, FULL, t.color, 0, 0);
+                pose.popPose();
+            }
+        }
+*///?} else {
         void flush(PoseStack pose, MultiBufferSource buffers) {
             Matrix4f m = pose.last().pose();
             // Ebenen nacheinander: so stimmt die Ueberdeckung auch bei durchsichtigen Flaechen
@@ -580,5 +894,6 @@ public class PhoneItemRenderer extends BlockEntityWithoutLevelRenderer {
                 pose.popPose();
             }
         }
+//?}
     }
 }

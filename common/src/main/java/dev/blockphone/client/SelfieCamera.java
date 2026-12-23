@@ -3,9 +3,12 @@ package dev.blockphone.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+//? if <26.4 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
+//?}
 import com.mojang.logging.LogUtils;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockphone.Blockphone;
 import dev.blockphone.BlockphoneConfig;
 import dev.blockphone.net.Payloads;
@@ -15,18 +18,26 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+//? if <26.4 {
 import net.minecraft.client.renderer.texture.AbstractTexture;
+//?}
 import net.minecraft.resources.ResourceLocation;
+//? if <26.4 {
 import net.minecraft.server.packs.resources.ResourceManager;
+//?}
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import dev.blockphone.net.PacketDistributor;
+//? if <26.4 {
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+//?}
 import org.slf4j.Logger;
 
 import javax.imageio.IIOImage;
@@ -56,18 +67,109 @@ public final class SelfieCamera {
     private static final int GL_LINEAR = 9729;
 
     private static TextureTarget small;
+    /** Ab 26.4: eigenes Bild, in das die Handy-Kamera die Welt zeichnet (doppelte Aufloesung, danach verkleinert). */
+    private static TextureTarget viewTarget;
+    private static RenderTarget passTarget;
+
+    /** Waehrend die Handy-Kamera in ihr eigenes Bild zeichnet: dieses Bild, sonst null. */
+    public static RenderTarget passTarget() {
+        return rendering ? passTarget : null;
+    }
     private static boolean mainRegistered;
     private static Marker marker;
     private static Level markerLevel;
     private static long lastCapture;
     private static long lastRendered;
     private static long lastFarFrame;
+    /** Wann zuletzt ein Bildschirm das eigene Kamerabild zeigen wollte. */
+    private static long lastAsked;
+    /** true nach einer Pause der Kamera: das alte Bild nicht mehr zeigen, bis ein neues da ist. */
+    private static boolean stale;
     private static boolean rendering;
     private static boolean backCamera;
+    private static float yawOffset, pitchOffset;
+    private static final SelfieArmAim ARM_AIM = new SelfieArmAim();
+
+    static void resetAngle() {
+        yawOffset = pitchOffset = 0;
+        resetArmAim();
+    }
+
+    static void resetArmAim() {
+        ARM_AIM.reset();
+    }
+
+    private static boolean handheldFront(LocalPlayer player) {
+        return !backCamera && !TripodClient.hasPlacedPhone()
+                && (player.getMainHandItem().is(Blockphone.PHONE.get()) || PhoneView.phoneInOffhand(player));
+    }
+
+    /** Nur den eigenen Handy-Arm im Frontbild der Foto-App oder des Anrufs schwenken. */
+    static boolean isLocalHandheldFront(LivingEntity entity, HumanoidArm arm) {
+        var player = Minecraft.getInstance().player;
+        return entity != null && entity == player
+                && (isFrontCallPass() || (CameraMode.isRendering() && !isRendering()))
+                && handheldFront(player) && arm == phoneArm(player);
+    }
+
+    static float armPitchRadians() {
+        return ARM_AIM.pitchRadians();
+    }
+
+    static float armYawRadians() {
+        return ARM_AIM.yawRadians();
+    }
+
+    private static HumanoidArm phoneArm(LocalPlayer player) {
+        return PhoneView.phoneInOffhand(player) ? player.getMainArm().getOpposite() : player.getMainArm();
+    }
+
+    private static String cachedAimKeyName;
+    private static InputConstants.Key cachedAimKey;
+
+    private static boolean isAimKeyDown(Minecraft mc) {
+        if (BlockphoneClient.AIM_CAMERA.isUnbound()) return false;
+        String saved = BlockphoneClient.AIM_CAMERA.saveString();
+        if (!saved.equals(cachedAimKeyName)) {
+            cachedAimKeyName = saved;
+            cachedAimKey = InputConstants.getKey(saved);
+        }
+        InputConstants.Key key = cachedAimKey;
+        if (key == null || key.getValue() < 0) return false;
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return mc.screen == null && BlockphoneClient.AIM_CAMERA.isDown();
+        }
+//? if >=26.4 {
+        /*return InputConstants.isKeyDown(key.getValue());
+        *///?} else {
+        return InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
+//?}
+    }
+
+    public static boolean moveCamera(double dx, double dy) {
+        if (dx == 0 && dy == 0) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.isWindowActive()) return false;
+        if (mc.screen != null && !(mc.screen instanceof PhoneScreen)) return false;
+        if (!CameraMode.isActive() && (!ClientCall.state().isLive() || ClientCall.isCameraOff())) return false;
+        if (!isAimKeyDown(mc)) return false;
+        applyAimMovement(mc.player, dx, dy);
+        return true;
+    }
+
+    static void applyAimMovement(LocalPlayer player, double dx, double dy) {
+        if (handheldFront(player)) {
+            ARM_AIM.move(dx, dy);
+            return;
+        }
+        yawOffset = Mth.wrapDegrees(yawOffset + (float) dx * 0.15f);
+        pitchOffset = Mth.clamp(pitchOffset + (float) dy * 0.15f, -90f, 90f);
+    }
 
     /** Zwischen Front- (Selfie) und Rueckkamera wechseln. */
     public static void toggle() {
         backCamera = !backCamera;
+        resetAngle();
     }
 
     private static boolean wide;
@@ -95,7 +197,9 @@ public final class SelfieCamera {
 
     /** Sichtfeld fuer den Kamera-Durchgang (nur dort, nicht fuer die normale Sicht). */
     public static double fov() {
+        // @dev
         if (overrideFov > 0) return overrideFov;
+        // @end-dev
         return wide ? zoomedFov(baseFov(), 0.5) : baseFov();
     }
 
@@ -116,7 +220,8 @@ public final class SelfieCamera {
 
     /** Eigenes Kamerabild oder null, wenn gerade keins gerendert wird. */
     public static Tex texture() {
-        if (small == null || System.currentTimeMillis() - lastRendered > 2000) return null;
+        lastAsked = System.currentTimeMillis();
+        if (small == null || stale || System.currentTimeMillis() - lastRendered > 2000) return null;
         return new Tex(SMALL_ID, true);
     }
 
@@ -134,17 +239,49 @@ public final class SelfieCamera {
         return mc.level != null && mc.player != null && mc.getConnection() != null && mc.getConnection().getLevel() != null;
     }
 
+    /** Zeigt gerade ein Bildschirm das eigene Kamerabild? Handy in der Hand oder offen zaehlt sofort, alles andere (Stativ) meldet sich ueber texture(). */
+    private static boolean previewVisible(Minecraft mc, LocalPlayer player) {
+        return System.currentTimeMillis() - lastAsked < 1000 || mc.screen instanceof PhoneScreen
+                || player.isHolding(Blockphone.PHONE.get());
+    }
+
     public static void onFrame(DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (!worldReady(mc) || player == null || mc.noRender) return;
+        // Seit 10 s kein Kamerabild (Anruf vorbei oder Kamera aus): Grafikspeicher der Shader-Pipeline der Handy-Kamera freigeben
+        if (System.currentTimeMillis() - lastRendered > 10_000) dev.blockphone.client.render.IrisCameraGuard.release();
+//? if >=26.4 {
+/*        // Neuladen, das im letzten Handybild ausgeloest wurde, jetzt vor allem anderen nachholen
+        if (mc.levelExtractor != null) dev.blockphone.client.render.DeferredReload.runPending(mc.levelExtractor::allChanged);
+*///?}
+//? if >=26.4 {
+/*        if (!worldReady(mc) || player == null || !player.isAlive() || mc.gameRenderer.gameRenderState().windowRenderState.isMinimized) return;
+*///?} else {
+        if (!worldReady(mc) || player == null || !player.isAlive() || mc.noRender) return;
+//?}
+        // @dev
         if (outsideShots != null) {
             String name = outsideShots;
             outsideShots = null;
             takeOutside(mc, player, delta, name);
         }
+        // @end-dev
         CallState state = ClientCall.state();
+        // @dev
         if (!state.isLive() && !ArmPoses.debugActive()) return;
+        // @end-dev
+        // @release if (!state.isLive()) return;
+        // Die Welt nur dann ein zweites Mal zeichnen, wenn jemand das Bild bekommt oder sieht
+        boolean send = state == CallState.ACTIVE && BlockphoneConfig.SEND_VIDEO.get() && !ClientCall.isCameraOff() && ClientCall.serverHasMod();
+        boolean needed = send || !ClientCall.isCameraOff() && previewVisible(mc, player);
+        // @dev
+        needed |= ArmPoses.debugActive();
+        // @end-dev
+        if (!needed) {
+            stale = true;
+            lastCapture = lastFarFrame = 0; // danach sofort ein neues Bild, auch das Hinweisbild
+            return;
+        }
         RenderTarget main = mc.getMainRenderTarget();
         if (main.width <= 0 || main.height <= 0) return;
 
@@ -158,26 +295,32 @@ public final class SelfieCamera {
             // Handy auf einem Stativ, das zu weit weg ist: Welt dort nicht zeichnen, Hinweisbild schicken
             if (now - lastFarFrame < 1000) return;
             lastFarFrame = now;
-            copyToSmall(mc);
+            copyToSmall(mc, true);
             TripodClient.drawFar(mc, small);
         } else {
+//? if >=26.4 {
+/*            renderOwn(mc, player, delta);
+*///?} else {
             renderWorld(mc, player, delta);
-            copyToSmall(mc);
+            copyToSmall(mc, false);
+//?}
         }
         statNanos += System.nanoTime() - t0;
         statPasses++;
         lastRendered = now;
+        stale = false;
 
-        if (state == CallState.ACTIVE && BlockphoneConfig.SEND_VIDEO.get() && !ClientCall.isCameraOff() && ClientCall.serverHasMod()) {
-            readAndSend();
-        }
+        if (send) readAndSend();
+        // @dev
         if (shotAt > 0 && now >= shotAt) {
             shotAt = 0;
             takeShots(mc, player, delta);
         }
+        // @end-dev
         logStats(now);
     }
 
+    // @dev
     // ------------------------------------------------------------ Testbilder (/handyshot)
 
     private static long shotAt;
@@ -264,7 +407,15 @@ public final class SelfieCamera {
         java.io.File dir = new java.io.File(mc.gameDirectory, "screenshots");
         dir.mkdirs();
         java.io.File file = new java.io.File(dir, "handyshot-" + name + ".png");
-        try (NativeImage full = net.minecraft.client.Screenshot.takeScreenshot(main)) {
+        try {
+            PhoneRenderTargets.read(main, full -> saveTestImage(file, full, portrait));
+        } catch (RuntimeException e) {
+            LOG.warn("Blockphone: could not read test image", e);
+        }
+    }
+
+    private static void saveTestImage(java.io.File file, NativeImage image, boolean portrait) {
+        try (NativeImage full = image) {
             if (portrait) {
                 int h = full.getHeight();
                 int w = Math.min(full.getWidth(), h / 2);
@@ -281,14 +432,21 @@ public final class SelfieCamera {
         }
     }
 
+    /** Nur fuer FlickerTest: das zuletzt verkleinerte Kamerabild. */
+    static void debugRead(java.util.function.Consumer<NativeImage> receiver) {
+        if (small != null) PhoneRenderTargets.read(small, receiver);
+    }
+
     /** Nach dem normalen Bild: Ich-Ansicht speichern. */
     public static void onFrameEnd() {
+        if (DevHarness.AVAILABLE && Boolean.getBoolean("blockphone.test.flicker")) FlickerTest.frame(Minecraft.getInstance());
         if (!grabFirstPerson) return;
         grabFirstPerson = false;
         Minecraft mc = Minecraft.getInstance();
-        net.minecraft.client.Screenshot.grab(mc.gameDirectory, "handyshot-firstperson.png", mc.getMainRenderTarget(),
+        dev.blockphone.client.PhoneRenderTargets.save(mc.gameDirectory, "handyshot-firstperson.png", mc.getMainRenderTarget(),
                 msg -> LOG.info("Blockphone test image: " + msg.getString()));
     }
+    // @end-dev
 
     // ------------------------------------------------------------ zweiter Welt-Durchgang
 
@@ -296,6 +454,20 @@ public final class SelfieCamera {
     public record View(Vec3 cam, float yaw, float pitch) {}
 
     public static View view(LocalPlayer p, float pt) {
+        return photoView(p, pt);
+    }
+
+    static View photoView(LocalPlayer p, float pt) {
+        boolean shoulderAim = handheldFront(p);
+        View base = baseView(p, pt, shoulderAim);
+        return shoulderAim ? base : offsetView(base);
+    }
+
+    private static View offsetView(View base) {
+        return new View(base.cam(), base.yaw() + yawOffset, Mth.clamp(base.pitch() + pitchOffset, -90f, 90f));
+    }
+
+    private static View baseView(LocalPlayer p, float pt, boolean shoulderAim) {
         View tripod = TripodClient.cameraView(backCamera); // Handy steht auf dem Stativ: von dort filmen
         if (tripod != null) return tripod;
         boolean offhand = PhoneView.phoneInOffhand(p);
@@ -303,8 +475,11 @@ public final class SelfieCamera {
         Vec3 forward = new Vec3(-Math.sin(rad), 0, Math.cos(rad));
         Vec3 right = new Vec3(-Math.cos(rad), 0, -Math.sin(rad));
         double side = offhand ? -1 : 1;
-        // Feste Haltung: Handy-Position und Blickwinkel haengen nur von der Koerperdrehung ab
-        Vec3 cam = phonePosition(p, pt, forward, right, side);
+        if (shoulderAim) {
+            side = phoneArm(p) == HumanoidArm.RIGHT ? 1 : -1;
+        }
+        Vec3 cam = phonePosition(p, pt, forward, right, side,
+                shoulderAim ? armPitchRadians() : 0f, shoulderAim ? armYawRadians() : 0f);
         if (backCamera) {
             return new View(cam, p.getViewYRot(pt), p.getViewXRot(pt)); // filmt, wohin der Spieler schaut
         }
@@ -326,15 +501,33 @@ public final class SelfieCamera {
     /** true nur waehrend die Handy-Kamera filmt (nicht bei den Testbildern von aussen). */
     private static boolean selfiePass;
 
+    /** Nur der echte Frontkamera-Weltdurchgang im Anruf, nie eine normale Ego-Ansicht. */
+    public static boolean isFrontCallPass() {
+        return selfiePass && rendering && !backCamera;
+    }
+
     /** Das eigene Handy nicht ins Kamerabild zeichnen (es saesse direkt vor der Linse). */
     public static boolean hideOwnPhone() {
         return selfiePass || CameraMode.isRendering();
     }
 
+    /**
+     * true, wenn die eigene Figur in dieses Handy-Kamerabild gehoert: Frontkamera immer, Rueckkamera nur vom
+     * Stativ aus (dort kann man davor stehen; in der Hand ist man immer hinter ihr).
+     */
+    public static boolean showOwnFigure() {
+        return hideOwnPhone() && (!backCamera || TripodClient.hasPlacedPhone());
+    }
+
     /** Unsichtbares Hilfs-Objekt an der Kamera-Position (die Welt wird aus seiner Sicht gezeichnet). */
     static Entity placeMarker(Minecraft mc, LocalPlayer p, Vec3 cam, float yaw, float pitch) {
         if (marker == null || markerLevel != mc.level) {
+//? if >=26.4 {
+/*            marker = new Marker(net.minecraft.world.entity.EntityTypes.MARKER, mc.level);
+            marker.setId(-1);
+*///?} else {
             marker = EntityType.MARKER.create(mc.level);
+//?}
             markerLevel = mc.level;
         }
         if (marker == null) return null;
@@ -351,35 +544,34 @@ public final class SelfieCamera {
     }
 
     private static void renderAt(Minecraft mc, LocalPlayer p, DeltaTracker delta, Vec3 cam, float yaw, float pitch) {
-        if (marker == null || markerLevel != mc.level) {
-            marker = EntityType.MARKER.create(mc.level);
-            markerLevel = mc.level;
-        }
-        if (marker == null) return;
-        // Die Kamera setzt die Augenhoehe des Spielers obendrauf
-        double eyeHeight = p.getEyeHeight();
-        marker.setPos(cam.x, cam.y - eyeHeight, cam.z);
-        marker.xo = marker.xOld = cam.x;
-        marker.yo = marker.yOld = cam.y - eyeHeight;
-        marker.zo = marker.zOld = cam.z;
-        marker.setYRot(yaw);
-        marker.yRotO = yaw;
-        marker.setXRot(pitch);
-        marker.xRotO = pitch;
+        if (placeMarker(mc, p, cam, yaw, pitch) == null) return;
 
         Entity previousCamera = mc.getCameraEntity();
         CameraType previousType = mc.options.getCameraType();
+//? if <26.4 {
         mc.getMainRenderTarget().bindWrite(true);
+//?}
         try {
             rendering = true;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.setCameraEntity(marker);
+//? if <26.4 {
             mc.gameRenderer.setRenderHand(false);
+//?}
             mc.gameRenderer.setRenderBlockOutline(false);
+//? if >=26.4 {
+/*            mc.gameRenderer.update(delta);
+            mc.gameRenderer.extract(delta, true);
+            mc.gameRenderer.renderLevel();
+*///?} else {
             mc.gameRenderer.renderLevel(delta);
+//?}
         } finally {
             rendering = false;
+            ArmPoses.restoreCameraArms();
+//? if <26.4 {
             mc.gameRenderer.setRenderHand(true);
+//?}
             mc.gameRenderer.setRenderBlockOutline(true);
             mc.setCameraEntity(previousCamera != null ? previousCamera : p);
             mc.options.setCameraType(previousType);
@@ -390,37 +582,112 @@ public final class SelfieCamera {
      * Wo das Handy am Ende des ausgestreckten Arms ist: Schulter + Armrichtung
      * (gleiche Winkel wie die Armhaltung in ArmPoses) * Armlaenge mit Handy.
      */
-    private static Vec3 phonePosition(LocalPlayer p, float pt, Vec3 forward, Vec3 right, double side) {
+    private static Vec3 phonePosition(LocalPlayer p, float pt, Vec3 forward, Vec3 right, double side, float pitch, float yaw) {
         double crouch = p.isCrouching() ? -0.3 : 0;
-        double[] o = ArmPoses.phoneOffset();
+        double[] o = ArmPoses.phoneOffset(pitch, yaw * side);
         return p.getPosition(pt).add(forward.scale(o[0])).add(right.scale(o[1] * side)).add(0, o[2] + crouch, 0);
     }
 
+//? if >=26.4 {
+/*    /^* Welt direkt in ein eigenes Bild im Hochformat zeichnen und verkleinern. Das Spielbild bleibt unberuehrt. ^/
+    private static void renderOwn(Minecraft mc, LocalPlayer player, DeltaTracker delta) {
+        BlockphoneConfig.Quality q = videoQuality();
+        int w = q.width * 2, h = q.height * 2;
+        if (viewTarget == null || viewTarget.width != w || viewTarget.height != h) {
+            if (viewTarget != null) viewTarget.destroyBuffers();
+            viewTarget = PhoneRenderTargets.create("Blockphone camera view", w, h, true);
+        }
+        PhoneRenderTargets.clear(viewTarget, 0xFF000000);
+        passTarget = viewTarget;
+        dev.blockphone.client.render.IrisCameraGuard.begin(mc);
+        try {
+            renderWorld(mc, player, delta);
+        } finally {
+            dev.blockphone.client.render.IrisCameraGuard.end(mc);
+            passTarget = null;
+        }
+        dev.blockphone.client.render.SodiumCameraGuard.afterPass(mc);
+        copyToSmall(mc, false, viewTarget);
+    }
+*///?}
+
     // ------------------------------------------------------------ verkleinern
 
-    private static void copyToSmall(Minecraft mc) {
+    private static BlockphoneConfig.Quality videoQuality() {
         BlockphoneConfig.Quality q = BlockphoneConfig.VIDEO_QUALITY.get();
         // Gruppenanruf: kleinere Bilder, damit Netz und Server nicht ueberlastet werden
         int people = ClientCall.members().size() + 1;
         if (people >= 5) q = BlockphoneConfig.Quality.LOW;
         else if (people >= 3 && q == BlockphoneConfig.Quality.HIGH) q = BlockphoneConfig.Quality.MEDIUM;
+        return q;
+    }
+
+//? if <26.4 {
+    /**
+     * Minecraft leert den Hintergrund mit Alpha 0, und der Textur-Shader laesst solche Pixel aus: Am Horizont blieb
+     * ein schwarzer Streifen. Farben bleiben, nur Alpha wird ueberall 1.
+     */
+    private static void opaque(RenderTarget target) {
+        target.bindWrite(false);
+        RenderSystem.colorMask(false, false, false, true);
+        RenderSystem.clearColor(0f, 0f, 0f, 1f);
+        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.colorMask(true, true, true, true);
+    }
+//?}
+
+    private static void copyToSmall(Minecraft mc, boolean hint) {
+        copyToSmall(mc, hint, null);
+    }
+
+    /** source == null: Ausschnitt aus der Mitte des Spielbilds, sonst das ganze eigene Kamerabild. */
+    private static void copyToSmall(Minecraft mc, boolean hint, RenderTarget source) {
+        BlockphoneConfig.Quality q = videoQuality();
         int w = q.width;
         int h = q.height;
         RenderTarget main = mc.getMainRenderTarget();
+//? if <26.4 {
         if (!mainRegistered) {
             mc.getTextureManager().register(MAIN_ID, new TargetTexture(main));
             mainRegistered = true;
         }
-        if (small == null || small.width != w || small.height != h) {
+//?}
+        boolean depth = false;
+//? if >=26.4 {
+        /*// Nur die Stativ-Hinweistafel braucht ein vollstaendiges GUI-Ziel.
+        depth = hint;
+        *///?}
+        if (small == null || small.width != w || small.height != h
+//? if >=26.4 {
+                /*|| small.hasDepth() != depth
+                *///?}
+                ) {
             if (small != null) {
                 mc.getTextureManager().release(SMALL_ID);
                 small.destroyBuffers();
             }
-            small = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+            small = PhoneRenderTargets.create("Blockphone camera", w, h, depth);
+//? if <26.4 {
             small.setClearColor(0f, 0f, 0f, 1f);
+//?}
+//? if >=26.4 {
+/*            PhoneRenderTargets.register(SMALL_ID, small);
+*///?} else {
             mc.getTextureManager().register(SMALL_ID, new TargetTexture(small));
+//?}
         }
 
+//? if >=26.4 {
+/*        float mainAspect = main.width / (float) main.height;
+        float aspect = w / (float) h;
+        float cw = Math.min(1f, aspect / mainAspect);
+        float ch = Math.min(1f, mainAspect / aspect);
+        float u0 = 0.5f - cw / 2f, u1 = 0.5f + cw / 2f;
+        float v0 = 0.5f + ch / 2f, v1 = 0.5f - ch / 2f;
+        if (source != null) PhoneRenderTargets.blitCamera(source, small, 0f, 1f, 1f, 0f);
+        else if (!hint) PhoneRenderTargets.blitCamera(main, small, u0, u1, v0, v1);
+*///?} else {
+        opaque(main);
         small.clear(Minecraft.ON_OSX);
         small.bindWrite(true);
         Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -441,7 +708,7 @@ public final class SelfieCamera {
             float ch = Math.min(1f, mainAspect / aspect);
             int scale = 10000;
             GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-            g.blit(MAIN_ID, 0, 0, w, h,
+            dev.blockphone.client.PhoneTextures.blit(g, MAIN_ID, 0, 0, w, h,
                     (0.5f - cw / 2) * scale, (0.5f + ch / 2) * scale,
                     Math.round(cw * scale), -Math.round(ch * scale), scale, scale);
         } finally {
@@ -452,26 +719,49 @@ public final class SelfieCamera {
             RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
             mc.getMainRenderTarget().bindWrite(true);
         }
+//?}
     }
 
     // ------------------------------------------------------------ senden
 
+    /**
+     * ENCODING wird genau einmal wieder frei: hier, wenn das Lesen nicht startet, sonst in encodeAndSend.
+     * Ab 26.4 kommt das Bild erst ein paar Bilder spaeter; bis dahin startet kein neues.
+     */
     private static void readAndSend() {
         if (!ENCODING.compareAndSet(false, true)) return; // letztes Bild noch nicht fertig: auslassen
+        final boolean capturedBackCamera = backCamera;
         int w = small.width, h = small.height;
-        int[] rgb = new int[w * h];
-        try (NativeImage img = new NativeImage(w, h, false)) {
-            RenderSystem.bindTexture(small.getColorTextureId());
-            img.downloadTexture(0, true);
-            img.flipY();
+        try {
+            PhoneRenderTargets.read(small, img -> encodeAndSend(img, w, h, capturedBackCamera));
+        } catch (RuntimeException e) {
+            ENCODING.set(false);
+            LOG.warn("Blockphone: could not read camera image", e);
+        }
+    }
+
+    /** Wirft keine RuntimeException: ab 26.4 laeuft das in Minecrafts Warteschlange und wuerde das Spiel beenden. */
+    private static void encodeAndSend(NativeImage image, int w, int h, boolean capturedBackCamera) {
+        boolean started = false;
+        try (NativeImage img = image) {
+            int[] rgb = new int[w * h];
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    int abgr = img.getPixelRGBA(x, y);
+                    int abgr = PhoneImageTexture.pixelAbgr(img, x, y);
                     int r = abgr & 0xFF, g = (abgr >> 8) & 0xFF, b = (abgr >> 16) & 0xFF;
                     rgb[y * w + x] = (r << 16) | (g << 8) | b;
                 }
             }
+            startEncoder(rgb, w, h, capturedBackCamera);
+            started = true; // ab jetzt gibt der Encoder-Thread frei
+        } catch (RuntimeException e) {
+            LOG.warn("Blockphone: could not process camera image", e);
+        } finally {
+            if (!started) ENCODING.set(false);
         }
+    }
+
+    private static void startEncoder(int[] rgb, int w, int h, boolean capturedBackCamera) {
         float quality = BlockphoneConfig.JPEG_QUALITY.get().floatValue();
         ENCODER.execute(() -> {
             try {
@@ -480,14 +770,15 @@ public final class SelfieCamera {
                 byte[] out = jpeg;
                 if (out.length <= Payloads.MAX_FRAME_BYTES) {
                     Minecraft.getInstance().execute(() -> {
-                        if (ClientCall.state() == CallState.ACTIVE && !ClientCall.isCameraOff() && ClientCall.serverHasMod()) {
+                        LocalPlayer player = Minecraft.getInstance().player;
+                        if (player != null && player.isAlive() && ClientCall.state() == CallState.ACTIVE && !ClientCall.isCameraOff() && ClientCall.serverHasMod()) {
                             // in Teilen hochladen: ein Paket zum Server darf nur ~32 KB gross sein
                             int id = ++frameId;
                             int total = (out.length + Payloads.VIDEO_CHUNK - 1) / Payloads.VIDEO_CHUNK;
                             for (int i = 0; i < total; i++) {
                                 int from = i * Payloads.VIDEO_CHUNK;
                                 byte[] part = java.util.Arrays.copyOfRange(out, from, Math.min(out.length, from + Payloads.VIDEO_CHUNK));
-                                PacketDistributor.sendToServer(new Payloads.VideoUp(id, i, total, backCamera, part));
+                                PacketDistributor.sendToServer(new Payloads.VideoUp(id, i, total, capturedBackCamera, part));
                             }
                             statFrames++;
                             statBytes += out.length;
@@ -530,16 +821,23 @@ public final class SelfieCamera {
     }
 
     public static void clear() {
+        resetAngle();
         Minecraft mc = Minecraft.getInstance();
         if (small != null) {
             mc.getTextureManager().release(SMALL_ID);
             small.destroyBuffers();
             small = null;
         }
+        if (viewTarget != null) {
+            viewTarget.destroyBuffers();
+            viewTarget = null;
+        }
+        dev.blockphone.client.render.IrisCameraGuard.release();
         marker = null;
         markerLevel = null;
     }
 
+//? if <26.4 {
     /** Macht die Farbtextur eines RenderTarget unter einem Namen verfuegbar. */
     private static final class TargetTexture extends AbstractTexture {
         private final RenderTarget target;
@@ -555,4 +853,5 @@ public final class SelfieCamera {
         @Override
         public void load(ResourceManager resourceManager) {}
     }
+//?}
 }

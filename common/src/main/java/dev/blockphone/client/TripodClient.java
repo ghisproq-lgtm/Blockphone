@@ -1,8 +1,10 @@
 package dev.blockphone.client;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
+//? if <26.4 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
+//?}
 import dev.blockphone.Blockphone;
 import dev.blockphone.net.TripodPayloads;
 import dev.blockphone.tripod.TripodBlock;
@@ -18,8 +20,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+//? if <26.4 {
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+//?}
 
 /**
  * Client-Seite des Stativs: weiss, wo das eigene Handy steht (vom Server), liefert der
@@ -108,6 +112,10 @@ public final class TripodClient {
     /** Statt eines Kamerabildes: dunkles Bild mit "Kamera zu weit weg" (wird wie ein Videobild verschickt). */
     static void drawFar(Minecraft mc, TextureTarget small) {
         int w = small.width, h = small.height;
+//? if >=26.4 {
+/*        PhoneRenderTargets.renderGui(mc, small, 1, 0xFF1C1C1E, state ->
+                drawFarContent(new GuiGraphics(mc, state, 0, 0), mc.font, w, h));
+*///?} else {
         small.bindWrite(true);
         Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting oldSorting = RenderSystem.getVertexSorting();
@@ -119,23 +127,7 @@ public final class TripodClient {
         RenderSystem.disableDepthTest();
         try {
             GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-            g.fill(0, 0, w, h, 0xFF1C1C1E);
-            Font font = mc.font;
-            String title = I18n.get("camera.blockphone.too_far");
-            String hint = I18n.get("camera.blockphone.too_far_hint");
-            float scale = Math.max(1, (int) ((w * 0.85f) / Math.max(1, font.width(title))));
-            drawCentered(g, font, title, w / 2f, h * 0.42f, scale, 0xFFFFFFFF);
-            float hs = Math.max(1, (int) ((w * 0.85f) / Math.max(1, font.width(hint))));
-            drawCentered(g, font, hint, w / 2f, h * 0.42f + 14 * scale, Math.min(hs, scale), 0xFFAEAEB2);
-            // kleines Stativ-Zeichen darueber
-            int cx = w / 2, top = (int) (h * 0.42f - 40 * scale);
-            int u = Math.max(1, (int) scale);
-            g.fill(cx - 4 * u, top, cx + 4 * u, top + 12 * u, 0xFF8E8E93);
-            g.fill(cx - u / 2 - 1, top + 12 * u, cx + u / 2 + 1, top + 20 * u, 0xFF8E8E93);
-            for (int i = 0; i < 8 * u; i++) {
-                g.fill(cx - i - 1, top + 20 * u + i, cx - i + 1, top + 20 * u + i + 1, 0xFF8E8E93);
-                g.fill(cx + i - 1, top + 20 * u + i, cx + i + 1, top + 20 * u + i + 1, 0xFF8E8E93);
-            }
+            drawFarContent(g, mc.font, w, h);
             g.flush();
         } finally {
             RenderSystem.enableDepthTest();
@@ -144,12 +136,37 @@ public final class TripodClient {
             RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
             mc.getMainRenderTarget().bindWrite(true);
         }
+//?}
+    }
+
+    private static void drawFarContent(GuiGraphics g, Font font, int w, int h) {
+        g.fill(0, 0, w, h, 0xFF1C1C1E);
+        String title = I18n.get("camera.blockphone.too_far");
+        String hint = I18n.get("camera.blockphone.too_far_hint");
+        float scale = Math.max(1, (int) ((w * 0.85f) / Math.max(1, font.width(title))));
+        drawCentered(g, font, title, w / 2f, h * 0.42f, scale, 0xFFFFFFFF);
+        float hs = Math.max(1, (int) ((w * 0.85f) / Math.max(1, font.width(hint))));
+        drawCentered(g, font, hint, w / 2f, h * 0.42f + 14 * scale, Math.min(hs, scale), 0xFFAEAEB2);
+        // kleines Stativ-Zeichen darueber
+        int cx = w / 2, top = (int) (h * 0.42f - 40 * scale);
+        int u = Math.max(1, (int) scale);
+        g.fill(cx - 4 * u, top, cx + 4 * u, top + 12 * u, 0xFF8E8E93);
+        g.fill(cx - u / 2 - 1, top + 12 * u, cx + u / 2 + 1, top + 20 * u, 0xFF8E8E93);
+        for (int i = 0; i < 8 * u; i++) {
+            g.fill(cx - i - 1, top + 20 * u + i, cx - i + 1, top + 20 * u + i + 1, 0xFF8E8E93);
+            g.fill(cx + i - 1, top + 20 * u + i, cx + i + 1, top + 20 * u + i + 1, 0xFF8E8E93);
+        }
     }
 
     private static void drawCentered(GuiGraphics g, Font font, String text, float x, float y, float scale, int color) {
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+*///?} else {
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
+//?}
         g.drawString(font, text, -font.width(text) / 2, 0, color, false);
         g.pose().popPose();
     }

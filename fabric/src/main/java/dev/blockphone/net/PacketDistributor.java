@@ -8,11 +8,19 @@ import net.minecraft.world.entity.Entity;
 
 public final class PacketDistributor {
     public static boolean canSend(ServerPlayer player, CustomPacketPayload.Type<?> type) {
-        return ServerPlayNetworking.canSend(player, type);
+        return ServerPlayNetworking.canSend(player, type)
+                && (ServerPlayNetworking.canSend(player, Protocol.TYPE) || Protocol.matches(ServerPlayNetworking.getSendable(player)));
     }
 
     public static boolean canSendToServer(CustomPacketPayload.Type<?> type) {
-        return ClientPlayNetworking.canSend(type);
+        return ClientPlayNetworking.canSend(type)
+                && (ClientPlayNetworking.canSend(Protocol.TYPE) || Protocol.matches(ClientPlayNetworking.getSendable()));
+    }
+
+    /** Der Server hat Blockphone, aber mit einer anderen Netzwerk-Nummer. */
+    public static boolean serverHasOtherVersion() {
+        var call = Payloads.CallRequest.TYPE;
+        return ClientPlayNetworking.canSend(call) && !canSendToServer(call);
     }
 
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload message) {

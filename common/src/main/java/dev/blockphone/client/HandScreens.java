@@ -2,24 +2,32 @@ package dev.blockphone.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+//? if <26.4 {
 import com.mojang.blaze3d.platform.GlStateManager;
+//?}
 import com.mojang.blaze3d.systems.RenderSystem;
+//? if <26.4 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+//?}
 import com.mojang.logging.LogUtils;
 import dev.blockphone.Blockphone;
 import dev.blockphone.net.Payloads.CallState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+//? if <26.4 {
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+//?}
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+//? if <26.4 {
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
+//?}
 import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
@@ -101,29 +109,34 @@ public final class HandScreens {
         if (SCREENS.isEmpty()) return;
         long now = System.currentTimeMillis();
         Iterator<Screen> it = SCREENS.values().iterator();
-        while (it.hasNext()) {
-            Screen s = it.next();
-            int k = factor(s.self);
-            if (k == 0 || now - s.lastUse > FORGET_MS || mc.level == null) {
-                release(mc, s);
-                it.remove();
-                continue;
+        try {
+            while (it.hasNext()) {
+                Screen s = it.next();
+                int k = factor(s.self);
+                if (k == 0 || now - s.lastUse > FORGET_MS || mc.level == null) {
+                    release(mc, s);
+                    it.remove();
+                    continue;
+                }
+                PhoneView view = view(mc, s);
+                if (view == null) continue;
+                if (s.self && s.drawn && mc.screen instanceof PhoneScreen) continue; // zeigt das Menue, siehe mirror
+                long interval = view.state() == CallState.NONE && !(s.self && PhoneScreen.parked() != null) ? 250 : 50;
+                if (s.drawn && now - s.lastDraw < interval) continue;
+                s.lastDraw = now;
+                try {
+                    draw(mc, s, view, k);
+                } catch (RuntimeException e) {
+                    LOG.error("Blockphone: could not draw the phone screen as an image, using the old way", e);
+                    failed = true;
+//? if <26.4 {
+                    mc.getMainRenderTarget().bindWrite(true);
+//?}
+                }
             }
-            PhoneView view = view(mc, s);
-            if (view == null) continue;
-            if (s.self && s.drawn && mc.screen instanceof PhoneScreen) continue; // zeigt das Menue, siehe mirror
-            long interval = view.state() == CallState.NONE && !(s.self && PhoneScreen.parked() != null) ? 250 : 50;
-            if (s.drawn && now - s.lastDraw < interval) continue;
-            s.lastDraw = now;
-            try {
-                draw(mc, s, view, k);
-            } catch (RuntimeException e) {
-                LOG.error("Blockphone: could not draw the phone screen as an image, using the old way", e);
-                failed = true;
-                mc.getMainRenderTarget().bindWrite(true);
-            }
+        } finally {
+            if (failed) clear();
         }
-        if (failed) clear();
     }
 
     private static PhoneView view(Minecraft mc, Screen s) {
@@ -138,6 +151,20 @@ public final class HandScreens {
         float w = menu ? PhoneScreen.SCREEN_W : PhoneItemRenderer.W, h = menu ? PhoneScreen.SCREEN_H : PhoneItemRenderer.H;
         if (menu) k = MENU_K;
         prepare(mc, s, Math.round(w * k), Math.round(h * k));
+//? if >=26.4 {
+/*        int fk = k;
+        PhoneRenderTargets.renderGui(mc, s.target, fk, 0xFF000000, state -> {
+            if (menu) {
+                drawMenu(new HandGraphics(mc, state), view);
+            } else {
+                PhoneItemRenderer.Canvas c = new PhoneItemRenderer.Canvas(mc.font);
+                c.grid = fk;
+                PhoneItemRenderer.drawScreen(c, view);
+                c.drawGui(new GuiGraphics(mc, state, 0, 0));
+            }
+        });
+        s.drawn = true;
+*///?} else {
         s.target.clear(Minecraft.ON_OSX);
         s.target.bindWrite(true);
         Matrix4f oldProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -171,6 +198,7 @@ public final class HandScreens {
         }
         s.texture.buildMipmaps();
         s.drawn = true;
+//?}
     }
 
     /** Weggelegte Seite, Sperrbildschirm oder eigener Anruf, gezeichnet wie im Menue (ohne Maus). */
@@ -190,11 +218,59 @@ public final class HandScreens {
             g.flush();
         } finally {
             PhoneHd.end();
+//? if <26.4 {
             RenderSystem.disableScissor();
+//?}
         }
     }
 
     /** Zeichnet in das Handy-Bild. Die Schere von Minecraft rechnet mit dem Fenster, hier zaehlt das Bild. */
+//? if >=26.4 {
+/*    static final class HandGraphics extends GuiGraphics {
+        private int ox, oy;
+
+        HandGraphics(Minecraft mc, net.minecraft.client.renderer.state.gui.GuiRenderState state) {
+            super(mc, state, 0, 0);
+        }
+
+        void offset(int x, int y) {
+            ox = x;
+            oy = y;
+        }
+
+        @Override
+        public void enableScissor(int x0, int y0, int x1, int y1) {
+            super.enableScissor(x0 - ox, y0 - oy, x1 - ox, y1 - oy);
+        }
+    }
+
+    private static boolean pendingMirror;
+    private static double mirrorX, mirrorY, mirrorW, mirrorH;
+
+    static void mirror(double x, double y, double w, double h) {
+        pendingMirror = true;
+        mirrorX = x;
+        mirrorY = y;
+        mirrorW = w;
+        mirrorH = h;
+    }
+
+    public static void flushMirror() {
+        if (!pendingMirror) return;
+        pendingMirror = false;
+        Minecraft mc = Minecraft.getInstance();
+        Screen s = mc.player == null ? null : SCREENS.get(mc.player.getUUID());
+        if (s == null || !s.self || failed) return;
+        RenderTarget main = mc.getMainRenderTarget();
+        int x0 = (int) Math.round(mirrorX), x1 = (int) Math.round(mirrorX + mirrorW);
+        int y0 = main.height - (int) Math.round(mirrorY + mirrorH), y1 = main.height - (int) Math.round(mirrorY);
+        if (x0 < 0 || y0 < 0 || x1 > main.width || y1 > main.height || x1 <= x0 || y1 <= y0) return;
+        prepare(mc, s, x1 - x0, y1 - y0);
+        PhoneRenderTargets.copy(main, x0, y0, 0, 0, x1 - x0, y1 - y0, s.target);
+        s.drawn = true;
+        s.lastDraw = 0;
+    }
+*///?} else {
     static final class HandGraphics extends GuiGraphics {
         private final Deque<ScreenRectangle> scissors = new ArrayDeque<>();
         private int ox, oy;
@@ -267,14 +343,16 @@ public final class HandScreens {
         RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
         RenderSystem.colorMask(true, true, true, true);
     }
+//?}
 
     private static void prepare(Minecraft mc, Screen s, int pw, int ph) {
         if (s.target == null || s.target.width != pw || s.target.height != ph) {
             release(mc, s);
-            s.target = new TextureTarget(pw, ph, true, Minecraft.ON_OSX);
+            s.target = PhoneRenderTargets.create("Blockphone display", pw, ph, true);
+//? if <26.4 {
             s.target.setClearColor(0f, 0f, 0f, 1f);
-            s.texture = new PhoneHd.TargetTexture(s.target);
-            mc.getTextureManager().register(s.id, s.texture);
+//?}
+            s.texture = PhoneRenderTargets.register(s.id, s.target);
         }
     }
 

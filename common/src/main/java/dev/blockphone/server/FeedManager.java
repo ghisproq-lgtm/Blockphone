@@ -102,32 +102,38 @@ public final class FeedManager {
         final List<PostEntry> posts = new ArrayList<>();
         int nextId = 1;
 
+//? if <26.4 {
         static Data load(CompoundTag tag, HolderLookup.Provider lookup) {
+            return load(tag);
+        }
+
+//?}
+        static Data load(CompoundTag tag) {
             Data d = new Data();
-            d.nextId = Math.max(1, tag.getInt("nextId"));
-            ListTag posts = tag.getList("posts", Tag.TAG_COMPOUND);
+            d.nextId = Math.max(1, SavedTags.getInt(tag, "nextId"));
+            ListTag posts = SavedTags.getList(tag, "posts", Tag.TAG_COMPOUND);
             for (int i = 0; i < posts.size(); i++) {
-                CompoundTag t = posts.getCompound(i);
-                if (!t.hasUUID("author")) continue;
+                CompoundTag t = SavedTags.getCompound(posts, i);
+                if (!SavedTags.hasUUID(t, "author")) continue;
                 PostEntry p = new PostEntry();
-                p.id = t.getInt("id");
-                p.author = t.getUUID("author");
-                p.name = t.getString("name");
-                p.caption = t.getString("caption");
-                p.time = t.getLong("time");
-                p.nextComment = Math.max(1, t.getInt("nextComment"));
+                p.id = SavedTags.getInt(t, "id");
+                p.author = SavedTags.getUUID(t, "author");
+                p.name = SavedTags.getString(t, "name");
+                p.caption = SavedTags.getString(t, "caption");
+                p.time = SavedTags.getLong(t, "time");
+                p.nextComment = Math.max(1, SavedTags.getInt(t, "nextComment"));
                 readIds(t, "likes", p.likes);
                 readIds(t, "announced", p.announced);
-                ListTag comments = t.getList("comments", Tag.TAG_COMPOUND);
+                ListTag comments = SavedTags.getList(t, "comments", Tag.TAG_COMPOUND);
                 for (int k = 0; k < comments.size(); k++) {
-                    CompoundTag ct = comments.getCompound(k);
-                    if (!ct.hasUUID("author")) continue;
+                    CompoundTag ct = SavedTags.getCompound(comments, k);
+                    if (!SavedTags.hasUUID(ct, "author")) continue;
                     CommentEntry c = new CommentEntry();
-                    c.id = ct.getInt("id");
-                    c.author = ct.getUUID("author");
-                    c.name = ct.getString("name");
-                    c.text = ct.getString("text");
-                    c.time = ct.getLong("time");
+                    c.id = SavedTags.getInt(ct, "id");
+                    c.author = SavedTags.getUUID(ct, "author");
+                    c.name = SavedTags.getString(ct, "name");
+                    c.text = SavedTags.getString(ct, "text");
+                    c.time = SavedTags.getLong(ct, "time");
                     p.comments.add(c);
                 }
                 d.posts.add(p);
@@ -135,14 +141,24 @@ public final class FeedManager {
             return d;
         }
 
+//? if >=26.4 {
+/*        private CompoundTag writeTag() {
+            return writeTag(new CompoundTag());
+        }
+*///?} else {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
+            return writeTag(tag);
+        }
+//?}
+
+        private CompoundTag writeTag(CompoundTag tag) {
             tag.putInt("nextId", nextId);
             ListTag list = new ListTag();
             for (PostEntry p : posts) {
                 CompoundTag t = new CompoundTag();
                 t.putInt("id", p.id);
-                t.putUUID("author", p.author);
+                SavedTags.putUUID(t, "author", p.author);
                 t.putString("name", p.name);
                 t.putString("caption", p.caption);
                 t.putLong("time", p.time);
@@ -153,7 +169,7 @@ public final class FeedManager {
                 for (CommentEntry c : p.comments) {
                     CompoundTag ct = new CompoundTag();
                     ct.putInt("id", c.id);
-                    ct.putUUID("author", c.author);
+                    SavedTags.putUUID(ct, "author", c.author);
                     ct.putString("name", c.name);
                     ct.putString("text", c.text);
                     ct.putLong("time", c.time);
@@ -167,12 +183,24 @@ public final class FeedManager {
         }
 
         private static void readIds(CompoundTag t, String key, Set<UUID> out) {
-            for (Tag id : t.getList(key, Tag.TAG_INT_ARRAY)) out.add(NbtUtils.loadUUID(id));
+//? if >=26.4 {
+/*            for (Tag id : SavedTags.getList(t, key, Tag.TAG_INT_ARRAY)) {
+                net.minecraft.core.UUIDUtil.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, id).result().ifPresent(out::add);
+            }
+*///?} else {
+            for (Tag id : SavedTags.getList(t, key, Tag.TAG_INT_ARRAY)) out.add(NbtUtils.loadUUID(id));
+//?}
         }
 
         private static ListTag writeIds(Set<UUID> ids) {
             ListTag list = new ListTag();
+//? if >=26.4 {
+/*            for (UUID id : ids) {
+                list.add(net.minecraft.core.UUIDUtil.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, id).getOrThrow());
+            }
+*///?} else {
             for (UUID id : ids) list.add(NbtUtils.createUUID(id));
+//?}
             return list;
         }
 
@@ -182,10 +210,22 @@ public final class FeedManager {
         }
     }
 
+//? if >=26.4 {
+/*    private static final net.minecraft.world.level.saveddata.SavedDataType<Data> FACTORY =
+            new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace("blockphone_feed"),
+                    Data::new, CompoundTag.CODEC.xmap(Data::load, Data::writeTag),
+                    net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+*///?} else {
     private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, Data::load, null);
+//?}
 
     private static Data data(MinecraftServer server) {
+//? if >=26.4 {
+/*        WorldUpgrade.run(server);
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY);
+*///?} else {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "blockphone_feed");
+//?}
     }
 
     private static Path file(MinecraftServer server, int post, boolean small) {

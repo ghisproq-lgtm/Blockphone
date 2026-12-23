@@ -1,6 +1,12 @@
 package dev.blockphone.client;
 
 import dev.blockphone.net.Payloads.CallState;
+//? if >=26.4 {
+/*import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+*///?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -74,7 +80,6 @@ public class PhoneScreen extends Screen {
     private final PhoneChat chat = new PhoneChat(this);
     private final PhoneGallery gallery = new PhoneGallery(this);
     private EditBox input;
-    private String draft = "";
 
     private Page page = Page.LOCK;
     private int left, top;
@@ -125,7 +130,11 @@ public class PhoneScreen extends Screen {
         offscreen = true;
         g.offset(sx0(), sy0());
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(-sx0(), -sy0());
+*///?} else {
         g.pose().translate(-sx0(), -sy0(), 0);
+//?}
         try {
             renderPhone(g, -10_000, -10_000, partialTick);
         } finally {
@@ -145,13 +154,13 @@ public class PhoneScreen extends Screen {
         float sc = uiScale();
         left = Math.round((width / sc - PHONE_W) / 2);
         top = Math.round((height / sc - PHONE_H) / 2);
-        if (input != null) draft = input.getValue();
         input = new EditBox(font, sx0() + 24, sy1() - 19, sx1() - sx0() - 50, 10, Component.translatable("screen.blockphone.type_message"));
         input.setBordered(false);
         input.setTextColor(COLOR_TEXT_DARK);
         input.setMaxLength(dev.blockphone.net.Payloads.MAX_MESSAGE);
         input.setHint(Component.translatable("screen.blockphone.type_message"));
-        input.setValue(draft);
+        input.setValue(chat.draft());
+        input.setResponder(chat::remember);
         addRenderableWidget(input);
         if (app != null) layoutApp(); // Widgets der App nach Groessenaenderung neu anlegen
         updateInput();
@@ -172,9 +181,11 @@ public class PhoneScreen extends Screen {
 
     void openChat(UUID id, String name) {
         chat.open(id, name);
+        if (input != null) input.setValue(chat.draft());
         go(Page.CHAT);
     }
 
+    // @dev
     /** Nur fuer das Testfenster: Seite direkt oeffnen. */
     void debugShow(String what, UUID id, String name, String typed) {
         switch (what) {
@@ -193,6 +204,7 @@ public class PhoneScreen extends Screen {
         }
     }
 
+    // @end-dev
     void go(Page p) {
         if (p != Page.APP) closeApp();
         if (p != Page.GALLERY) gallery.cancelPick();
@@ -212,10 +224,12 @@ public class PhoneScreen extends Screen {
     void openPhoto(java.io.File file, Page from) { gallery.openPhoto(file, from); }
     net.minecraft.client.gui.Font fontForPage() { return font; }
 
+    // @dev
     /** Fuer Testfenster: die offene App (oder null). */
     PhoneAppScreen openApp() {
         return page == Page.APP ? app : null;
     }
+    // @end-dev
 
     /** ID der gerade offenen App (eigene Seiten von Zusatzmods), sonst null. */
     ResourceLocation openAppId() {
@@ -341,9 +355,18 @@ public class PhoneScreen extends Screen {
         return ClientCall.state() != CallState.NONE && !ClientCall.minimized();
     }
 
+//? if >=26.4 {
+/*    @Override
+    public void extractRenderState(GuiGraphics g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = g.partialTicks();
+        // Screen hat den Hintergrund vor diesem Aufruf bereits extrahiert.
+*///?} else {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
+//?}
         // Auf kleinen Bildschirmen (oder grosser GUI-Skalierung) das ganze Handy verkleinern, damit nichts abgeschnitten wird
         float sc = uiScale();
         g.pose().pushPose();
@@ -364,8 +387,13 @@ public class PhoneScreen extends Screen {
 
     /** Schere in Handy-Koordinaten (die Schere selbst kennt die Verkleinerung nicht). */
     void scissor(GuiGraphics g, int x0, int y0, int x1, int y1) {
+//? if >=26.4 {
+/*        // Der Extractor wendet die aktuelle GUI-Transformation bereits selbst an.
+        g.enableScissor(x0, y0, x1, y1);
+*///?} else {
         float sc = uiScale();
         g.enableScissor((int) Math.floor(x0 * sc), (int) Math.floor(y0 * sc), (int) Math.ceil(x1 * sc), (int) Math.ceil(y1 * sc));
+//?}
     }
 
     /**
@@ -563,7 +591,11 @@ public class PhoneScreen extends Screen {
             if (badge > 0) {
                 // ueber Items, die mit Tiefe gezeichnet werden
                 g.pose().pushPose();
+//? if >=26.4 {
+/*                g.nextStratum();
+*///?} else {
                 g.pose().translate(0, 0, 400);
+//?}
                 String n = badge > 9 ? "9+" : String.valueOf(badge);
                 circle(g, x + APP_SIZE - 1, y + 1, 6, COLOR_RED);
                 g.drawCenteredString(font, n, x + APP_SIZE - 1, y - 3, COLOR_WHITE);
@@ -609,7 +641,11 @@ public class PhoneScreen extends Screen {
             w = font.width(text);
         }
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(centerX, PhoneHd.snap(y + (1 - sc) * 4));
+*///?} else {
         g.pose().translate(centerX, PhoneHd.snap(y + (1 - sc) * 4), 0);
+//?}
         g.pose().scale(sc, sc, 1f);
         g.drawCenteredString(font, text, 0, 0, COLOR_WHITE);
         g.pose().popPose();
@@ -663,32 +699,88 @@ public class PhoneScreen extends Screen {
         return scrollScaled(mouseX / sc, mouseY / sc, scrollX, scrollY);
     }
 
+//? if >=26.4 {
+/*    // Die Handy-API nutzt weiterhin die GLFW-Reihenfolge links, rechts, Mitte ab null.
+    private static int phoneButton(MouseButtonEvent event) {
+        if (event.isLeftMouse()) return 0;
+        if (event.isRightMouse()) return 1;
+        if (event.isMiddleMouse()) return 2;
+        return event.button() - 1;
+    }
+
+    private static MouseButtonInfo gameButton(int button) {
+        int code = switch (button) {
+            case 0 -> com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+            case 1 -> com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT;
+            case 2 -> com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_MIDDLE;
+            default -> button + 1;
+        };
+        return new MouseButtonInfo(code, 0);
+    }
+
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        return mouseDragged(event.x(), event.y(), phoneButton(event), deltaX, deltaY);
+    }
+
+*///?} else {
+    @Override
+//?}
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (button == 0 && mini.drag(mouseX, mouseY, width, height)) return true;
         float sc = uiScale();
         double mx = mouseX / sc, my = mouseY / sc, dx = dragX / sc, dy = dragY / sc;
         PhoneAppScreen a = app;
         if (a != null && page == Page.APP && !inCallView() && safe(() -> a.mouseDragged(mx, my, button, dx, dy))) return true;
+//? if >=26.4 {
+/*        return super.mouseDragged(new MouseButtonEvent(mx, my, gameButton(button)), dx, dy);
+*///?} else {
         return super.mouseDragged(mx, my, button, dx, dy);
+//?}
     }
 
+//? if >=26.4 {
+/*    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        return mouseReleased(event.x(), event.y(), phoneButton(event));
+    }
+
+*///?} else {
     @Override
+//?}
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0 && mini.release(width, height)) return true;
         float sc = uiScale();
         double mx = mouseX / sc, my = mouseY / sc;
         PhoneAppScreen a = app;
         if (a != null && page == Page.APP && !inCallView() && safe(() -> a.mouseReleased(mx, my, button))) return true;
+//? if >=26.4 {
+/*        return super.mouseReleased(new MouseButtonEvent(mx, my, gameButton(button)));
+*///?} else {
         return super.mouseReleased(mx, my, button);
+//?}
     }
 
+//? if >=26.4 {
+/*    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (event.codepoint() > Character.MAX_VALUE) return super.charTyped(event);
+        int codepoint = event.codepoint();
+        return charTyped((char) codepoint, 0);
+    }
+
+*///?} else {
     @Override
+//?}
     public boolean charTyped(char c, int modifiers) {
         if (inCallView()) return false;
         PhoneAppScreen a = app;
         if (a != null && page == Page.APP && safe(() -> a.charTyped(c, modifiers))) return true;
+//? if >=26.4 {
+/*        return super.charTyped(new CharacterEvent(c));
+*///?} else {
         return super.charTyped(c, modifiers);
+//?}
     }
 
     private boolean scrollScaled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -724,11 +816,11 @@ public class PhoneScreen extends Screen {
             float s = Math.max(w / iw, h / ih);
             float uw = w / s, vh = h / s;
             float u0 = (iw - uw) / 2, v0 = (ih - vh) / 2;
-            g.blit(img.id(), x, y, w, h, u0, v0, Math.round(uw), Math.round(vh), img.width(), img.height());
+            dev.blockphone.client.PhoneTextures.blit(g, img.id(), x, y, w, h, u0, v0, Math.round(uw), Math.round(vh), img.width(), img.height());
         } else {
             float s = Math.min(w / iw, h / ih);
             int dw = Math.round(iw * s), dh = Math.round(ih * s);
-            g.blit(img.id(), x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, 0f, 0f, img.width(), img.height(),
+            dev.blockphone.client.PhoneTextures.blit(g, img.id(), x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, 0f, 0f, img.width(), img.height(),
                     img.width(), img.height());
         }
     }
@@ -770,11 +862,19 @@ public class PhoneScreen extends Screen {
 
     /** Kamerabild zeichnen (Render-Ziele stehen kopf, deshalb v umgedreht). */
     private static void blitVideo(GuiGraphics g, Tex tex, int x, int y, int w, int h) {
-        if (tex.flipped()) g.blit(tex.id(), x, y, w, h, 0f, 1f, 1, -1, 1, 1);
-        else g.blit(tex.id(), x, y, w, h, 0f, 0f, 1, 1, 1, 1);
+        if (tex.flipped()) dev.blockphone.client.PhoneTextures.blit(g, tex.id(), x, y, w, h, 0f, 1f, 1, -1, 1, 1);
+        else dev.blockphone.client.PhoneTextures.blit(g, tex.id(), x, y, w, h, 0f, 0f, 1, 1, 1, 1);
     }
 
+//? if >=26.4 {
+/*    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return mouseClicked(event.x(), event.y(), phoneButton(event));
+    }
+
+*///?} else {
     @Override
+//?}
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         float sc = uiScale();
         if (button == 0 && ClientCall.minimized() && mini.press(mouseX, mouseY)) return true;
@@ -820,7 +920,11 @@ public class PhoneScreen extends Screen {
                 return true;
             }
             if (safe(() -> a.mouseClicked(mouseX, mouseY, button))) return true;
+//? if >=26.4 {
+/*            return app == a && super.mouseClicked(new MouseButtonEvent(mouseX, mouseY, gameButton(button)), false);
+*///?} else {
             return app == a && super.mouseClicked(mouseX, mouseY, button);
+//?}
         }
         if (button == 0) {
             if (page == Page.HOME) {
@@ -855,10 +959,22 @@ public class PhoneScreen extends Screen {
             };
             if (handled) return true;
         }
+//? if >=26.4 {
+/*        return super.mouseClicked(new MouseButtonEvent(mouseX, mouseY, gameButton(button)), false);
+*///?} else {
         return super.mouseClicked(mouseX, mouseY, button);
+//?}
     }
 
+//? if >=26.4 {
+/*    @Override
+    public boolean keyPressed(KeyEvent event) {
+        return keyPressed(event.key(), event.keycode(), event.modifiers());
+    }
+
+*///?} else {
     @Override
+//?}
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (page == Page.APP && app != null && !inCallView()) {
             PhoneAppScreen a = app;
@@ -869,7 +985,11 @@ public class PhoneScreen extends Screen {
             }
             // Tippen in ein Textfeld der App geht nicht an die Handy-Tasten (P, Y, N, C)
             if (getFocused() instanceof EditBox box && box.isFocused() && box.isVisible() && box.isActive()) {
+//? if >=26.4 {
+/*                box.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
+*///?} else {
                 box.keyPressed(keyCode, scanCode, modifiers);
+//?}
                 return true;
             }
         }
@@ -892,27 +1012,56 @@ public class PhoneScreen extends Screen {
                 return true;
             }
             // Tippen geht ins Textfeld, nicht an die Handy-Tasten (P, Y, N, C)
+//? if >=26.4 {
+/*            input.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
+*///?} else {
             input.keyPressed(keyCode, scanCode, modifiers);
+//?}
             return true;
         }
+        // Die Anrufansicht blendet das Chatfeld aus und entfernt seinen Fokus.
+        if (inCallView() && (page == Page.CHAT
+                || (page == Page.APP && getFocused() instanceof EditBox box
+                    && box.isFocused() && box.isVisible() && box.isActive()))
+                && keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return true;
         if (inCallView() && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && callView.closeSheet()) return true;
+//? if >=26.4 {
+/*        if (BlockphoneClient.OPEN_PHONE.matches(new KeyEvent(keyCode, scanCode, modifiers, false))) {
+*///?} else {
         if (BlockphoneClient.OPEN_PHONE.matches(keyCode, scanCode)) {
+//?}
             onClose();
             return true;
         }
+//? if >=26.4 {
+/*        if (BlockphoneClient.ACCEPT.matches(new KeyEvent(keyCode, scanCode, modifiers, false))) {
+*///?} else {
         if (BlockphoneClient.ACCEPT.matches(keyCode, scanCode)) {
+//?}
             ClientCall.accept();
             return true;
         }
+//? if >=26.4 {
+/*        if (BlockphoneClient.SWITCH_CAMERA.matches(new KeyEvent(keyCode, scanCode, modifiers, false))) {
+*///?} else {
         if (BlockphoneClient.SWITCH_CAMERA.matches(keyCode, scanCode)) {
+//?}
             SelfieCamera.toggle();
             return true;
         }
+//? if >=26.4 {
+/*        if (BlockphoneClient.DECLINE.matches(new KeyEvent(keyCode, scanCode, modifiers, false))) {
+*///?} else {
         if (BlockphoneClient.DECLINE.matches(keyCode, scanCode)) {
+//?}
             ClientCall.declineOrHangUp();
             return true;
         }
+//? if >=26.4 {
+/*        return super.keyPressed(new KeyEvent(keyCode, scanCode, modifiers, false));
+*///?} else {
         return super.keyPressed(keyCode, scanCode, modifiers);
+//?}
     }
 
     static boolean inside(double mx, double my, int x, int y, int w, int h) {

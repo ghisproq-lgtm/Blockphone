@@ -1,0 +1,71 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+group = mod_group_id
+apply from: rootProject.file('gradle/version.gradle')
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+apply from: rootProject.file('gradle/shared-sources.gradle')
+
+if (blockphoneMatrixGameDir != null) {
+    loom.runs.named(blockphoneMatrixRole == 'server' ? 'server' : 'client') {
+        runDir blockphoneMatrixGameDir.absolutePath
+        blockphoneMatrixProperties.each { key, value -> vmArg('-D' + key + '=' + value) }
+        if (blockphoneMatrixUser != null) {
+            programArg '--username'
+            programArg(blockphoneMatrixUser)
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://chocolateminecraft.com/maven' } }
+        filter { includeGroup 'xaero.lib'; includeGroup 'xaero.minimap' }
+    }
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '4000'])
+}
+
+base.archivesName = mod_id + '-fabric-' + project.name
+
+dependencies {
+    compileOnly 'xaero.lib:xaerolib-fabric-26.4:1.9.1'
+    compileOnly 'xaero.minimap:xaerominimap-fabric-26.4:26.6.7'
+    minecraft 'com.mojang:minecraft:' + project.name
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:' + voicechat_api_version
+    ['fabric-api-base', 'fabric-networking-api-v1', 'fabric-registry-sync-v0', 'fabric-resource-loader-v1',
+     'fabric-creative-tab-api-v1', 'fabric-lifecycle-events-v1', 'fabric-entity-events-v1',
+     'fabric-events-interaction-v0', 'fabric-key-mapping-api-v1', 'fabric-screen-api-v1',
+     'fabric-transitive-access-wideners-v1', 'fabric-renderer-api-v1', 'fabric-rendering-v1', 'fabric-renderer-indigo',
+     'fabric-model-loading-api-v1', 'fabric-message-api-v1', 'fabric-item-api-v1'].each { module ->
+        implementation include(fabricApi.module(module, (project.name == '26.4' ? '0.169.4+26.4' : '0.169.5+26.4.1')))
+    }
+}
+
+processResources {
+    def metadata = [version: project.version, minecraft: project.name, loader: '0.20.1', javaVersion: 25]
+    inputs.properties metadata
+    // Die 26.4+-Version braucht den Access Widener fuer 1.21.1 nicht.
+    exclude 'blockphone.accesswidener'
+    filesMatching('fabric.mod.json') {
+        expand metadata
+        filter { String line -> line.trim().startsWith('"accessWidener"') ? null : line }
+    }
+}
+
+// Die FOV-Berechnung sitzt seit 26.4 in Camera; HolderMixin entfaellt durch ItemModel, die beiden Selfie-Mixins fuer 1.21.1 durch SelfieAvatarMixin, ContextualBarMixin blendet die Leiste aus.
+tasks.named('processResources') {
+    inputs.property('modernMixins', 'CameraFovMixin,ContextualBarMixin,GameRendererAccessor,SelfieAvatarMixin,SodiumWorldRendererMixin,SodiumSectionsMixin,CameraTargetMixin,CameraSizeMixin,CameraReloadMixin,-HolderMixin,-SelfieFigureMixin,-SelfieNameTagMixin')
+    filesMatching('blockphone.mixins.json') {
+        filter { String line ->
+            line.replace('"FrameMixin",', '"FrameMixin", "CameraFovMixin", "ContextualBarMixin", "GameRendererAccessor", "SelfieAvatarMixin", "SodiumWorldRendererMixin", "SodiumSectionsMixin", "CameraTargetMixin", "CameraSizeMixin", "CameraReloadMixin",')
+                .replace('"HolderMixin", "SelfieFigureMixin", "SelfieNameTagMixin",', '')
+        }
+    }
+}

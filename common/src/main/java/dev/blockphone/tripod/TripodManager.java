@@ -1,5 +1,6 @@
 package dev.blockphone.tripod;
 
+import dev.blockphone.server.SavedTags;
 import dev.blockphone.net.TripodPayloads;
 import dev.blockphone.server.call.CallManager;
 import net.minecraft.core.BlockPos;
@@ -99,20 +100,32 @@ public final class TripodManager {
      */
     static void giveBack(ServerLevel level, BlockPos pos, ItemStack phone, UUID owner, ServerPlayer taker) {
         if (phone.isEmpty()) return;
-        if (taker != null && taker.getUUID().equals(owner)) {
+        if (taker != null && taker.isAlive() && taker.getUUID().equals(owner)) {
             if (taker.getMainHandItem().isEmpty()) {
                 taker.setItemInHand(InteractionHand.MAIN_HAND, phone);
             } else if (!taker.getInventory().add(phone)) {
                 taker.drop(phone, false);
             }
+            //? if >=26.4 {
+            /*taker.sendOverlayMessage(Component.translatable("tripod.blockphone.taken"));
+            *///?} else {
             taker.displayClientMessage(Component.translatable("tripod.blockphone.taken"), true);
+            //?}
             return;
         }
         ServerPlayer o = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-        if (o != null) {
+        if (o != null && o.isAlive()) {
             if (!o.getInventory().add(phone)) o.drop(phone, false);
+            //? if >=26.4 {
+            /*o.sendOverlayMessage(Component.translatable("tripod.blockphone.returned"));
+            *///?} else {
             o.displayClientMessage(Component.translatable("tripod.blockphone.returned"), true);
+            //?}
+            //? if >=26.4 {
+            /*if (taker != null) taker.sendOverlayMessage(Component.translatable("tripod.blockphone.sent_back", o.getGameProfile().getName()));
+            *///?} else {
             if (taker != null) taker.displayClientMessage(Component.translatable("tripod.blockphone.sent_back", o.getGameProfile().getName()), true);
+            //?}
             return;
         }
         Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, phone);
@@ -139,32 +152,59 @@ public final class TripodManager {
     private static Data data(MinecraftServer server) {
         ServerLevel overworld = server == null ? null : server.overworld();
         if (overworld == null) return null;
+//? if >=26.4 {
+/*        dev.blockphone.server.WorldUpgrade.run(server);
+        return overworld.getDataStorage().computeIfAbsent(FACTORY);
+*///?} else {
         return overworld.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Data::new, Data::load, null), FILE);
+//?}
     }
 
+//? if >=26.4 {
+/*    private static final net.minecraft.world.level.saveddata.SavedDataType<Data> FACTORY =
+            new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace(FILE),
+                    Data::new, CompoundTag.CODEC.xmap(Data::load, Data::writeTag),
+                    net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+*///?} else {
+
+//?}
     static final class Data extends SavedData {
         final Map<UUID, GlobalPos> places = new HashMap<>();
 
+//? if <26.4 {
         static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            return load(tag);
+        }
+//?}
+        static Data load(CompoundTag tag) {
             Data d = new Data();
-            ListTag list = tag.getList("Tripods", Tag.TAG_COMPOUND);
+            ListTag list = SavedTags.getList(tag, "Tripods", Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size(); i++) {
-                CompoundTag e = list.getCompound(i);
-                if (!e.hasUUID("Owner")) continue;
-                ResourceLocation dim = ResourceLocation.tryParse(e.getString("Dim"));
+                CompoundTag e = SavedTags.getCompound(list, i);
+                if (!SavedTags.hasUUID(e, "Owner")) continue;
+                ResourceLocation dim = ResourceLocation.tryParse(SavedTags.getString(e, "Dim"));
                 if (dim == null) continue;
-                d.places.put(e.getUUID("Owner"),
-                        GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(e.getLong("Pos"))));
+                d.places.put(SavedTags.getUUID(e, "Owner"),
+                        GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(SavedTags.getLong(e, "Pos"))));
             }
             return d;
         }
 
+//? if >=26.4 {
+/*        private CompoundTag writeTag() {
+            return writeTag(new CompoundTag());
+        }
+*///?} else {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            return writeTag(tag);
+        }
+//?}
+        private CompoundTag writeTag(CompoundTag tag) {
             ListTag list = new ListTag();
             for (Map.Entry<UUID, GlobalPos> e : places.entrySet()) {
                 CompoundTag c = new CompoundTag();
-                c.putUUID("Owner", e.getKey());
+                SavedTags.putUUID(c, "Owner", e.getKey());
                 c.putString("Dim", e.getValue().dimension().location().toString());
                 c.putLong("Pos", e.getValue().pos().asLong());
                 list.add(c);

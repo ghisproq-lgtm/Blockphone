@@ -36,7 +36,7 @@ public final class ClientCall {
     private static long finalUntil;
     /** Alle anderen Teilnehmer, der wichtigste zuerst. */
     private static List<Member> members = List.of();
-    private static boolean muted, cameraOff;
+    private static boolean muted, cameraOff, speaker;
 
     private static String notice;
     private static long noticeUntil;
@@ -80,8 +80,12 @@ public final class ClientCall {
         members = List.copyOf(msg.members());
         startMs = System.currentTimeMillis() - msg.elapsedMs();
         state = msg.state();
-        if (newCall) minimized = false;
+        if (newCall) {
+            minimized = false;
+            speaker = false;
+        }
         if (state.isLive() && newCall) {
+            SelfieCamera.resetAngle();
             muted = false;
             cameraOff = false;
             POSES.clear();
@@ -142,6 +146,7 @@ public final class ClientCall {
         members = List.of();
         muted = false;
         cameraOff = false;
+        speaker = false;
         notice = null;
         POSES.clear();
         DISPLAYS.clear();
@@ -257,6 +262,21 @@ public final class ClientCall {
     public static void setCameraOff(boolean on) {
         cameraOff = on;
         sendMedia();
+    }
+
+    public static boolean canUseSpeaker() {
+        return state() == CallState.ACTIVE && dev.blockphone.Platform.loaded("voicechat")
+                && PacketDistributor.canSendToServer(CallSpeaker.TYPE);
+    }
+
+    public static boolean speakerEnabled() {
+        return state() == CallState.ACTIVE && speaker;
+    }
+
+    public static void toggleSpeaker() {
+        if (!canUseSpeaker()) return;
+        speaker = !speaker;
+        send(new CallSpeaker(callId, speaker));
     }
 
     private static void sendMedia() {

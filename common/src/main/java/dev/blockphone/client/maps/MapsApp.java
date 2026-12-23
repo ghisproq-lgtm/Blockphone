@@ -1,6 +1,8 @@
 package dev.blockphone.client.maps;
 
+//? if <26.4 {
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//?}
 import dev.blockphone.api.client.MapMarker;
 import dev.blockphone.api.client.MapMarkers;
 import dev.blockphone.api.client.PhoneAppScreen;
@@ -11,15 +13,20 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+//? if <26.4 {
 import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+//? if <26.4 {
 import org.joml.Matrix4f;
+//?}
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -43,7 +50,22 @@ public class MapsApp extends PhoneAppScreen {
     private static boolean follow = true;
     private static double centerX, centerZ;
     private static long hintUntil;
+    // @dev
     static MapsApp current;
+    // @end-dev
+
+    /** Kartenposition und Auswahl gelten nur fuer die aktuelle Sitzung. */
+    static void resetSession() {
+        zoom = 1f;
+        follow = true;
+        centerX = 0;
+        centerZ = 0;
+        hintUntil = 0;
+        // @dev
+        current = null;
+        // @end-dev
+        MapMarkers.takeFocus();
+    }
 
     private boolean pressed, dragging;
     private double pressX, pressY;
@@ -96,7 +118,9 @@ public class MapsApp extends PhoneAppScreen {
 
     @Override
     protected void init() {
+        // @dev
         current = this;
+        // @end-dev
         if (hintUntil == 0) hintUntil = System.currentTimeMillis() + 6000;
         MapMarkers.Focus f = MapMarkers.takeFocus();
         if (f != null) {
@@ -110,7 +134,9 @@ public class MapsApp extends PhoneAppScreen {
     @Override
     public void removed() {
         finishEdit();
+        // @dev
         if (current == this) current = null;
+        // @end-dev
     }
 
     @Override
@@ -187,7 +213,11 @@ public class MapsApp extends PhoneAppScreen {
         targets.clear();
         ResourceKey<Level> dim = minecraft.level.dimension();
         if (dim == Level.OVERWORLD) {
+//? if >=26.4 {
+/*            BlockPos spawn = minecraft.level.getRespawnData().pos();
+*///?} else {
             BlockPos spawn = minecraft.level.getSharedSpawnPos();
+//?}
             targets.add(new Target(Kind.SPAWN, spawn.getX() + 0.5, spawn.getZ() + 0.5, spawn.getY(),
                     Component.translatable("screen.blockphone.maps.spawn").getString(), PhoneUi.GREEN, null, null, null));
         }
@@ -303,14 +333,38 @@ public class MapsApp extends PhoneAppScreen {
     /** Blauer Pfeil fuer die eigene Blickrichtung (Norden = oben). */
     private void drawArrow(GuiGraphics g, float px, float py, float yaw) {
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(px, py);
+        g.pose().rotate((float) Math.toRadians(yaw + 180f));
+*///?} else {
         g.pose().translate(px, py, 0);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(yaw + 180f));
+//?}
         arrowShape(g, 1.45f, PhoneUi.WHITE);
         arrowShape(g, 1f, PhoneUi.BLUE);
         g.pose().popPose();
     }
 
     private static void arrowShape(GuiGraphics g, float s, int color) {
+//? if >=26.4 {
+/*        int top = Math.round(-7 * s);
+        int notch = Math.round(2.2f * s);
+        int bot = Math.round(5 * s);
+        for (int y = top; y < bot; y++) {
+            float t = (y - top) / (12f * s);
+            int outer = Math.max(1, Math.round(5f * s * t));
+            if (y <= notch) {
+                g.fill(-outer, y, outer, y + 1, color);
+            } else {
+                float it = (y - notch) / (2.8f * s);
+                int inner = Math.max(0, Math.round(5f * s * it));
+                if (inner < outer) {
+                    g.fill(-outer, y, -inner, y + 1, color);
+                    g.fill(inner, y, outer, y + 1, color);
+                }
+            }
+        }
+*///?} else {
         Matrix4f m = g.pose().last().pose();
         VertexConsumer vc = g.bufferSource().getBuffer(RenderType.gui());
         float[][] pts = {{0, -7 * s}, {5 * s, 5 * s}, {0, 2.2f * s}, {-5 * s, 5 * s}};
@@ -318,6 +372,7 @@ public class MapsApp extends PhoneAppScreen {
             for (int i : order) vc.addVertex(m, pts[i][0], pts[i][1], 0).setColor(color);
         }
         g.flush();
+//?}
     }
 
     private void label(GuiGraphics g, String text, int cx, int bottomY) {
@@ -361,8 +416,13 @@ public class MapsApp extends PhoneAppScreen {
         PhoneUi.circle(g, lx, by, 9, PhoneUi.SEPARATOR);
         PhoneUi.circle(g, lx, by, 8, hov ? PhoneUi.HOVER : PhoneUi.WHITE);
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(lx, by);
+        g.pose().rotate((float) Math.toRadians(45f));
+*///?} else {
         g.pose().translate(lx, by, 0);
         g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(45f));
+//?}
         arrowShape(g, 0.75f, follow ? PhoneUi.BLUE : PhoneUi.GREY);
         g.pose().popPose();
 
@@ -448,7 +508,7 @@ public class MapsApp extends PhoneAppScreen {
         } else {
             PhoneUi.button(g, x0 + 5, by, bw, 16, Component.translatable("screen.blockphone.maps.save").getString(),
                     PhoneUi.BLUE, inside(mouseX, mouseY, x0 + 5, by, bw, 16));
-            PhoneUi.button(g, x1 - 5 - bw, by, bw, 16, "OK", PhoneUi.HOVER, inside(mouseX, mouseY, x1 - 5 - bw, by, bw, 16));
+            PhoneUi.button(g, x1 - 5 - bw, by, bw, 16, CommonComponents.GUI_OK.getString(), PhoneUi.HOVER, inside(mouseX, mouseY, x1 - 5 - bw, by, bw, 16));
         }
     }
 
@@ -540,7 +600,11 @@ public class MapsApp extends PhoneAppScreen {
             if (nameBox != null && inside(mx, my, x0 + 5, y0 + 4, x1 - x0 - 10, 14)) {
                 setFocused(nameBox);
                 nameBox.setFocused(true);
+//? if >=26.4 {
+/*                nameBox.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(mx, my, new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+*///?} else {
                 nameBox.mouseClicked(mx, my, 0);
+//?}
                 return true;
             }
             if (nameBox != null) {
@@ -677,7 +741,11 @@ public class MapsApp extends PhoneAppScreen {
             zoomAt(1.5f, scx(), scy());
             return true;
         }
+//? if >=26.4 {
+/*        if (keyCode == GLFW.GLFW_KEY_MINUS || keyCode == com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.keypad.subtract").getValue()) {
+*///?} else {
         if (keyCode == GLFW.GLFW_KEY_MINUS || keyCode == GLFW.GLFW_KEY_KP_SUBTRACT) {
+//?}
             zoomAt(1 / 1.5f, scx(), scy());
             return true;
         }
@@ -695,6 +763,7 @@ public class MapsApp extends PhoneAppScreen {
 
     // ------------------------------------------------------------ fuer den automatischen Test
 
+    // @dev
     static String debugState() {
         MapsApp a = current;
         return "zoom=" + zoom + " follow=" + follow + " center=" + centerX + "," + centerZ
@@ -732,4 +801,5 @@ public class MapsApp extends PhoneAppScreen {
     void debugClose() {
         finishEdit();
     }
+    // @end-dev
 }

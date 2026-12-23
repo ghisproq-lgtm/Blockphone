@@ -43,6 +43,9 @@ public final class PhoneTotem {
         return !BlockphoneConfig.SERVER_SPEC.isLoaded() || BlockphoneConfig.TOTEM_IN_PHONE.get();
     }
 
+    /** Anzeige auf dem Client: der Server entscheidet, nicht die lokalen Optionen. */
+    public static boolean enabledOnClient() { return enabled(); }
+
     /** true, wenn in diesem Handy ein Totem steckt. */
     public static boolean hasTotem(ItemStack phone) {
         return !totem(phone).isEmpty();

@@ -30,6 +30,7 @@ public final class LocatorBarManager {
             List<RadarPayloads.Dot> dots = new ArrayList<>();
             for (ServerPlayer p : players) {
                 if (p == to || p.level() != to.level() || hides(p)) continue;
+                if (dev.blockphone.server.PrivacyManager.eitherBlocked(p.getUUID(), to.getUUID())) continue;
                 if (dots.size() >= RadarPayloads.MAX_ENTRIES) break;
                 dots.add(new RadarPayloads.Dot(p.getUUID(), p.getX(), p.getY(), p.getZ()));
             }

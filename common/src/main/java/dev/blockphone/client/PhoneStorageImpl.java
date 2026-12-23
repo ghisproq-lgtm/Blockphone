@@ -1,10 +1,7 @@
 package dev.blockphone.client;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
+import dev.blockphone.JsonFiles;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -12,12 +9,8 @@ import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -29,7 +22,6 @@ import java.util.Set;
  */
 public final class PhoneStorageImpl {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Map<Path, JsonObject> OPEN = new HashMap<>();
     private static final Set<Path> CHANGED = new HashSet<>();
     /** Aktuelle Welt. Bleibt nach dem Verlassen stehen, weil Apps erst danach geschlossen werden und dann noch speichern. */
@@ -87,18 +79,11 @@ public final class PhoneStorageImpl {
     }
 
     private static JsonObject read(Path f) {
-        if (!Files.exists(f)) return new JsonObject();
-        try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
-            JsonElement el = JsonParser.parseReader(r);
-            if (el.isJsonObject()) return el.getAsJsonObject();
-            LOG.warn("Blockphone: app data {} is not a JSON object", f);
+        if (Files.notExists(f)) return new JsonObject();
+        try {
+            return JsonFiles.read(f, JsonObject.class);
         } catch (Exception e) {
             LOG.warn("Blockphone: could not read app data {}", f, e);
-        }
-        try { // unlesbare Datei aufheben statt ueberschreiben
-            Files.copy(f, f.resolveSibling(f.getFileName() + ".kaputt"), StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) {
-            LOG.warn("Blockphone: could not back up {}", f, e);
         }
         return new JsonObject();
     }
@@ -106,13 +91,8 @@ public final class PhoneStorageImpl {
     /** Erst in eine zweite Datei schreiben, dann tauschen: so bleibt bei einem Absturz nie eine halbe Datei uebrig. */
     private static void write(Path f, @Nullable JsonObject data) {
         if (data == null) return;
-        Path tmp = f.resolveSibling(f.getFileName() + ".neu");
         try {
-            Files.createDirectories(f.getParent());
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, w);
-            }
-            Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+            JsonFiles.write(f, data);
         } catch (Exception e) {
             LOG.warn("Blockphone: could not save app data {}", f, e);
         }

@@ -11,6 +11,9 @@ description='''
 A phone for Minecraft: video calls with a live picture, messages, camera, maps, location sharing, photo posts and games. Other mods can add their own apps.
 '''
 
+[[mixins]]
+config="blockphone.camera.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

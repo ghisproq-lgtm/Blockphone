@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "BLOCKPHONE_SELFIE",
+      "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "dev/blockphone/client/ArmPoseEnum",
+        "field": "SELFIE"
+      }
+    }
+  ]
+}

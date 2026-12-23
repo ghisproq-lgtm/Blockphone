@@ -10,15 +10,33 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+*///?} else {
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//?}
 
 import static dev.blockphone.client.TripodClient.*;
 
 public final class NeoTripodClient {
     @EventBusSubscriber(modid = Blockphone.MOD_ID, value = Dist.CLIENT)
     public static final class ModEvents {
+//? if >=26.4 {
+/*        @SubscribeEvent
+        public static void registerRenderers(net.neoforged.neoforge.registries.RegisterEvent event) {
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "tripod");
+            event.register(net.minecraft.client.core.registries.ClientRegistries.BLOCK_ENTITY_RENDERER, id,
+                    () -> (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<dev.blockphone.tripod.TripodBlockEntity, TripodRenderer.State>) TripodRenderer::new);
+            event.register(net.minecraft.client.core.registries.ClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, id,
+                    () -> TripodRenderer.UnbakedItem.MAP_CODEC);
+        }
+
+        @SubscribeEvent
+        public static void registerHud(RegisterHudLayersEvent event) {
+            event.registerAboveAll(LAYER, g -> TripodClient.renderHud(g, g.deltaTracker()));
+        }
+*///?} else {
         @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(Tripods.TRIPOD_BE.get(), TripodRenderer::new);
@@ -28,16 +46,34 @@ public final class NeoTripodClient {
         public static void registerHud(RegisterGuiLayersEvent event) {
             event.registerAboveAll(LAYER, TripodClient::renderHud);
         }
+//?}
     }
 
     @EventBusSubscriber(modid = Blockphone.MOD_ID, value = Dist.CLIENT)
     public static final class GameEvents {
-        @SubscribeEvent
-        public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-            reset();
-        }
-
         /** Umrisslinie: zeigt immer das ganze Stativ (beide Teile), egal ob unten oder Kopf/Handy gezielt. */
+//? if >=26.4 {
+/*        @SubscribeEvent
+        public static void onHighlight(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent event) {
+            BlockPos hit = event.getBlockPos();
+            BlockState state = event.getBlockState();
+            if (!state.is(Tripods.TRIPOD.get())) return;
+            BlockPos lower = TripodBlock.lowerPos(state, hit);
+            var shape = TripodBlock.fullShape(event.getLevel(), lower);
+            if (shape.isEmpty()) return;
+            event.addCustomRenderer((outline, collector, pose, levelState) -> {
+                pose.pushPose();
+                try {
+                    var camera = levelState.cameraRenderState.pos;
+                    pose.translate(lower.getX() - camera.x, lower.getY() - camera.y, lower.getZ() - camera.z);
+                    collector.submitShapeOutline(pose, shape, net.minecraft.client.renderer.rendertype.RenderTypes.lines(), 0x66000000, 2.0f, false);
+                } finally {
+                    pose.popPose();
+                }
+                return true;
+            });
+        }
+*///?} else {
         @SubscribeEvent
         public static void onHighlight(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
             Minecraft mc = Minecraft.getInstance();
@@ -67,5 +103,6 @@ public final class NeoTripodClient {
                         .setColor(0f, 0f, 0f, 0.4f).setNormal(pose, dx, dy, dz);
             });
         }
+//?}
     }
 }

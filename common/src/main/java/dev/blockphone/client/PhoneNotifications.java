@@ -87,10 +87,14 @@ public final class PhoneNotifications {
     }
 
     public static void clear() {
+        clearSession();
+        sync();
+    }
+
+    static void clearSession() {
         synchronized (ENTRIES) {
             ENTRIES.clear();
         }
-        sync();
     }
 
     /** Andere sehen nur, von wem (oder von welcher App) etwas kam - nicht den Inhalt (Privatsphaere). */

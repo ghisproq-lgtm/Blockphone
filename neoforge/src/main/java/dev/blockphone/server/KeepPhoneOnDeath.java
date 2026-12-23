@@ -46,13 +46,22 @@ public final class KeepPhoneOnDeath {
         Inventory inv = player.getInventory();
         CompoundTag data = player.getPersistentData();
         // Falls noch etwas von frueher da ist: anhaengen, nichts verlieren
+//? if >=26.4 {
+/*        ListTag list = data.getListOrEmpty(KEY);
+*///?} else {
         ListTag list = data.getList(KEY, Tag.TAG_COMPOUND);
+//?}
         for (int slot = 0; slot < inv.getContainerSize(); slot++) {
             ItemStack stack = inv.getItem(slot);
             if (stack.isEmpty() || !stack.is(Blockphone.PHONE.get())) continue;
             CompoundTag entry = new CompoundTag();
             entry.putInt("Slot", slot);
+//? if >=26.4 {
+/*            entry.store("Item", ItemStack.CODEC,
+                    player.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack);
+*///?} else {
             entry.put("Item", stack.save(player.registryAccess()));
+//?}
             list.add(entry);
             inv.setItem(slot, ItemStack.EMPTY);
         }
@@ -64,16 +73,32 @@ public final class KeepPhoneOnDeath {
         Player original = event.getOriginal();
         Player player = event.getEntity();
         CompoundTag data = original.getPersistentData();
+//? if >=26.4 {
+/*        var stored = data.getList(KEY);
+        if (stored.isEmpty()) return;
+        ListTag list = stored.get();
+*///?} else {
         if (!data.contains(KEY, Tag.TAG_LIST)) return;
         ListTag list = data.getList(KEY, Tag.TAG_COMPOUND);
+//?}
         data.remove(KEY);
 
         Inventory inv = player.getInventory();
         for (int i = 0; i < list.size(); i++) {
+//? if >=26.4 {
+/*            CompoundTag entry = list.getCompoundOrEmpty(i);
+            ItemStack stack = entry.read("Item", ItemStack.CODEC,
+                    player.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE)).orElse(ItemStack.EMPTY);
+*///?} else {
             CompoundTag entry = list.getCompound(i);
             ItemStack stack = ItemStack.parse(player.registryAccess(), entry.getCompound("Item")).orElse(ItemStack.EMPTY);
+//?}
             if (stack.isEmpty()) continue;
+//? if >=26.4 {
+/*            int slot = entry.getIntOr("Slot", 0);
+*///?} else {
             int slot = entry.getInt("Slot");
+//?}
             if (slot >= 0 && slot < inv.getContainerSize() && inv.getItem(slot).isEmpty()) {
                 inv.setItem(slot, stack);
             } else {

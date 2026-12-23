@@ -40,8 +40,10 @@ public class GamesApp extends PhoneAppScreen {
     private static Page lastPage = Page.MENU;
     private static GameKind boardKind = GameKind.FALLING;
 
+    // @dev
     /** Fuer den Testlauf: die gerade offene App. */
     static GamesApp open;
+    // @end-dev
 
     private Page page = Page.MENU;
     private final List<Btn> buttons = new ArrayList<>();
@@ -79,7 +81,9 @@ public class GamesApp extends PhoneAppScreen {
 
     @Override
     protected void init() {
+        // @dev
         open = this;
+        // @end-dev
         if (lastPage == Page.PLAY && current != null && games[current.ordinal()] != null) {
             page = Page.PLAY;
             games[current.ordinal()].pause();
@@ -105,7 +109,9 @@ public class GamesApp extends PhoneAppScreen {
         for (Game g : games) if (g != null) g.pause();
         lastPage = page;
         Game.Sounds.clear();
+        // @dev
         if (open == this) open = null;
+        // @end-dev
     }
 
     @Override
@@ -163,7 +169,10 @@ public class GamesApp extends PhoneAppScreen {
         else Game.Sounds.clear();
         Game g = playing();
         if (page == Page.PLAY && g != null) {
-            if (!minecraft.isWindowActive() && !GamesTest.ENABLED) g.pause(); // Fenster nicht mehr vorne: Pause
+            // @dev
+            if (!minecraft.isWindowActive() && !(dev.blockphone.client.DevHarness.AVAILABLE && GamesTest.ENABLED)) g.pause(); // Fenster nicht mehr vorne: Pause
+            // @end-dev
+            // @release if (!minecraft.isWindowActive()) g.pause(); // Fenster nicht mehr vorne: Pause
             g.tick();
         }
     }
@@ -445,7 +454,11 @@ public class GamesApp extends PhoneAppScreen {
 
         if (game.state != Game.State.RUNNING && !(game.state == Game.State.OVER && game.overTicks < 12)) {
             g.pose().pushPose();
+//? if >=26.4 {
+/*            g.nextStratum();
+*///?} else {
             g.pose().translate(0, 0, 50);
+//?}
             g.fill(gx, gy, gx + gw, gy + gh, 0xB0000000);
             overlay(g, game, gx, gy, gw, gh, mouseX, mouseY);
             g.pose().popPose();
@@ -598,6 +611,7 @@ public class GamesApp extends PhoneAppScreen {
         r.draw();
     }
 
+    // @dev
     // ------------------------------------------------------------ fuer den Testlauf
 
     Page debugPage() {
@@ -616,4 +630,5 @@ public class GamesApp extends PhoneAppScreen {
     static Game debugGame() {
         return current != null ? games[current.ordinal()] : null;
     }
+    // @end-dev
 }

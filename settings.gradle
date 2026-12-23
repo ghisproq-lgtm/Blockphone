@@ -17,6 +17,10 @@ stonecutter {
         for (String loader : ['common', 'fabric', 'neoforge']) {
             branch(loader) {
                 version('1.21.1')
+                if (loader != 'neoforge') {
+                    version('26.4').buildscript(loader == 'common' ? 'build.gradle' : 'modern.gradle')
+                }
+                version('26.4.1').buildscript(loader == 'common' ? 'build.gradle' : 'modern.gradle')
             }
         }
         vcsVersion = '1.21.1'

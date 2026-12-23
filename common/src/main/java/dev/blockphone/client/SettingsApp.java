@@ -83,6 +83,7 @@ public final class SettingsApp extends PhoneAppScreen {
         return true;
     }
 
+    // @dev
     /** Fuer das Testfenster: beim naechsten Oeffnen der App gleich diese Unterseite zeigen. */
     static String debugOpenPage;
 
@@ -104,6 +105,7 @@ public final class SettingsApp extends PhoneAppScreen {
             if (e.id().equals(id) && e.page() != null) page = e.page().get();
         }
     }
+    // @end-dev
 
     // ------------------------------------------------------------ Zeichnen
 
@@ -246,6 +248,7 @@ public final class SettingsApp extends PhoneAppScreen {
             return Component.translatable("settings.blockphone.sounds");
         }
 
+        // @dev
         /** Fuer das Testfenster: Melodie antippen wie mit der Maus (erste mit dieser ID). */
         boolean debugTap(String toneId) {
             for (Hit hit : hits) {
@@ -261,6 +264,7 @@ public final class SettingsApp extends PhoneAppScreen {
         void scrollTo(int px) {
             scroll = Math.max(0, Math.min(px, contentHeight - visibleHeight));
         }
+        // @end-dev
 
         @Override
         public void render(GuiGraphics g, int x, int y, int w, int h, int mouseX, int mouseY) {

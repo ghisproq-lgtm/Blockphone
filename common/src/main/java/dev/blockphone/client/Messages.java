@@ -1,7 +1,6 @@
 package dev.blockphone.client;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import dev.blockphone.JsonFiles;
 import com.google.gson.reflect.TypeToken;
 import com.mojang.logging.LogUtils;
 import dev.blockphone.net.Payloads;
@@ -12,10 +11,7 @@ import net.minecraft.network.chat.Component;
 import dev.blockphone.net.PacketDistributor;
 import org.slf4j.Logger;
 
-import java.io.Reader;
-import java.io.Writer;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -33,7 +29,6 @@ public final class Messages {
     private Messages() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final int MAX_PER_CHAT = 200;
 
     public static final class Msg {
@@ -71,6 +66,16 @@ public final class Messages {
 
     private static Map<String, Chat> chats = new LinkedHashMap<>();
     private static Path file;
+    /** Steigt beim Verlassen einer Welt: spaet fertige Fotos landen sonst in der naechsten. */
+    private static int session;
+
+    // Der Server verwirft zu schnelle Nachrichten (250 ms) und Fotos (2 s) still. Darum hier mit Abstand senden.
+    private static final long TEXT_GAP_MS = 400, PHOTO_GAP_MS = 3000;
+    private static final java.util.ArrayDeque<Payloads.SendMessage> TEXT_QUEUE = new java.util.ArrayDeque<>();
+    private static final java.util.ArrayDeque<OutPhoto> PHOTO_QUEUE = new java.util.ArrayDeque<>();
+    private static long nextText, nextPhoto;
+
+    private record OutPhoto(UUID to, int id, byte[] jpeg) {}
 
     // ------------------------------------------------------------ Abfragen
 
@@ -107,12 +112,37 @@ public final class Messages {
         if (text.isEmpty()) return false;
         if (text.length() > Payloads.MAX_MESSAGE) text = text.substring(0, Payloads.MAX_MESSAGE);
         if (!ClientCall.serverHasMod()) return false;
-        PacketDistributor.sendToServer(new Payloads.SendMessage(to, text));
+        TEXT_QUEUE.addLast(new Payloads.SendMessage(to, text));
+        flushQueues();
         Chat c = chats.computeIfAbsent(to.toString(), k -> new Chat());
         c.name = name;
         add(c, new Msg(true, text, System.currentTimeMillis()));
         save();
         return true;
+    }
+
+    public static void onClientTick() {
+        if (!TEXT_QUEUE.isEmpty() || !PHOTO_QUEUE.isEmpty()) flushQueues();
+    }
+
+    /** Das Naechste aus den Warteschlangen senden, sobald der Abstand zum vorigen reicht. */
+    private static void flushQueues() {
+        if (!ClientCall.serverHasMod()) return;
+        long now = net.minecraft.Util.getMillis();
+        if (now >= nextText && !TEXT_QUEUE.isEmpty()) {
+            nextText = now + TEXT_GAP_MS;
+            PacketDistributor.sendToServer(TEXT_QUEUE.removeFirst());
+        }
+        if (now >= nextPhoto && !PHOTO_QUEUE.isEmpty()) {
+            OutPhoto p = PHOTO_QUEUE.removeFirst();
+            nextPhoto = now + PHOTO_GAP_MS;
+            int total = (p.jpeg().length + Payloads.PHOTO_CHUNK - 1) / Payloads.PHOTO_CHUNK;
+            for (int i = 0; i < total; i++) {
+                int from = i * Payloads.PHOTO_CHUNK;
+                byte[] part = java.util.Arrays.copyOfRange(p.jpeg(), from, Math.min(p.jpeg().length, from + Payloads.PHOTO_CHUNK));
+                PacketDistributor.sendToServer(new Payloads.PhotoChunk(p.to(), p.id(), i, total, part));
+            }
+        }
     }
 
     public static void onIncoming(IncomingMessage m) {
@@ -153,16 +183,12 @@ public final class Messages {
         msg.photo = file.getName();
         add(c, msg);
         save();
-        int id = ++transfer;
+        int id = ++transfer, startedIn = session;
         java.util.concurrent.CompletableFuture.supplyAsync(() -> encodePhoto(file), net.minecraft.Util.backgroundExecutor())
                 .thenAcceptAsync(jpeg -> {
-                    if (jpeg == null || !ClientCall.serverHasMod()) return;
-                    int total = (jpeg.length + Payloads.PHOTO_CHUNK - 1) / Payloads.PHOTO_CHUNK;
-                    for (int i = 0; i < total; i++) {
-                        int from = i * Payloads.PHOTO_CHUNK;
-                        byte[] part = java.util.Arrays.copyOfRange(jpeg, from, Math.min(jpeg.length, from + Payloads.PHOTO_CHUNK));
-                        PacketDistributor.sendToServer(new Payloads.PhotoChunk(to, id, i, total, part));
-                    }
+                    if (jpeg == null || startedIn != session) return;
+                    PHOTO_QUEUE.addLast(new OutPhoto(to, id, jpeg));
+                    flushQueues();
                 }, Minecraft.getInstance());
         return true;
     }
@@ -180,7 +206,7 @@ public final class Messages {
             java.awt.image.BufferedImage bi = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
-                    int abgr = img.getPixelRGBA(x, y);
+                    int abgr = PhoneImageTexture.pixelAbgr(img, x, y);
                     bi.setRGB(x, y, (abgr & 0xFF) << 16 | (abgr & 0xFF00) | (abgr >> 16) & 0xFF);
                 }
             }
@@ -212,6 +238,7 @@ public final class Messages {
     /** Eingegangenes Foto: pruefen, als PNG in die Fotos legen, im Verlauf zeigen. */
     public static void onIncomingPhoto(Payloads.IncomingPhoto p) {
         String safeName = p.name().replaceAll("[^A-Za-z0-9_-]", "_");
+        int startedIn = session;
         java.util.concurrent.CompletableFuture.supplyAsync(() -> savePhoto(p.jpeg(), safeName), net.minecraft.Util.ioPool())
                 .thenAcceptAsync(file -> {
                     if (file == null) return;
@@ -219,6 +246,7 @@ public final class Messages {
                     msg.photo = file.getName();
                     Photos.rememberTime(file, msg.gameTime());
                     Photos.changed();
+                    if (startedIn != session) return; // Welt inzwischen verlassen: Foto bleibt in der Galerie
                     received(p.from(), p.name(), msg);
                 }, Minecraft.getInstance());
     }
@@ -272,11 +300,11 @@ public final class Messages {
         String player = mc.getUser().getName().replaceAll("[^A-Za-z0-9._-]", "_");
         file = mc.gameDirectory.toPath().resolve("config/blockphone/messages/" + player + "_" + key + ".json");
         chats = new LinkedHashMap<>();
-        if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        if (!Files.notExists(file)) {
+            try {
                 Type t = new TypeToken<LinkedHashMap<String, Chat>>() {}.getType();
-                Map<String, Chat> loaded = GSON.fromJson(r, t);
-                if (loaded != null) chats = new LinkedHashMap<>(loaded);
+                Map<String, Chat> loaded = JsonFiles.read(file, t);
+                chats = new LinkedHashMap<>(loaded);
             } catch (Exception e) {
                 LOG.warn("Blockphone: could not load messages ({})", file, e);
             }
@@ -286,10 +314,7 @@ public final class Messages {
     public static void save() {
         if (file == null) return;
         try {
-            Files.createDirectories(file.getParent());
-            try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(chats, w);
-            }
+            JsonFiles.write(file, chats);
         } catch (Exception e) {
             LOG.warn("Blockphone: could not save messages", e);
         }
@@ -297,6 +322,9 @@ public final class Messages {
 
     public static void unload() {
         save();
+        session++;
+        TEXT_QUEUE.clear();
+        PHOTO_QUEUE.clear();
         chats = new LinkedHashMap<>();
         file = null;
     }

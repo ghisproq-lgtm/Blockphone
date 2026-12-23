@@ -20,10 +20,11 @@
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}",
-    "java": ">=21"
+    "java": ">=${javaVersion}"
   },
   "accessWidener": "blockphone.accesswidener",
   "mixins": [
-    "blockphone.mixins.json"
+    "blockphone.mixins.json",
+    "blockphone.camera.mixins.json"
   ]
 }

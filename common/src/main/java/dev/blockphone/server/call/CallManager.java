@@ -39,6 +39,7 @@ public final class CallManager {
         boolean joined;
         long invitedMs = System.currentTimeMillis();
         boolean muted, cameraOff;
+        long speakerNoticeAt;
 
         Member(ServerPlayer p, boolean joined, UUID invitedBy) {
             this.id = p.getUUID();
@@ -59,6 +60,8 @@ public final class CallManager {
         /** war schon einmal mit mindestens zwei Leuten verbunden */
         boolean active;
         final Map<UUID, Member> members = new LinkedHashMap<>();
+        /** Schon gegangen, der Letzte hinten: Wer uebrig bleibt, soll noch sehen, mit wem der Anruf war. */
+        final Map<UUID, Member> left = new LinkedHashMap<>();
 
         Call(int id) { this.id = id; }
 
@@ -96,6 +99,11 @@ public final class CallManager {
                 if (o.joined) return o;
                 if (first == null) first = o;
             }
+            // Niemand mehr im Gespraech, der Anruf endet gerade: wer eingeladen hat, sonst wer zuletzt gegangen ist
+            if (!m.joined && m.invitedBy != null && left.containsKey(m.invitedBy)) return left.get(m.invitedBy);
+            if (first == null) {
+                for (Member o : left.values()) if (!o.id.equals(m.id)) first = o;
+            }
             return first;
         }
 
@@ -114,8 +122,10 @@ public final class CallManager {
     private static final Map<UUID, Call> CALLS = new HashMap<>();
     /** Leute im Gespraech -> die anderen im Gespraech. Auch von anderen Threads lesbar (Voice Chat). */
     private static final Map<UUID, Set<UUID>> ACTIVE_PEERS = new ConcurrentHashMap<>();
+    private static final Set<UUID> SPEAKERS = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> MUTED = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, List<Note>> NOTES = new HashMap<>();
+    private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
     private static int nextId = 1;
     private static int tick;
 
@@ -198,9 +208,12 @@ public final class CallManager {
     private static void remove(MinecraftServer server, Call c, Member m, CallState finalState) {
         sendState(server, c, m, finalState); // vorher: Name und Teilnehmer stimmen noch
         c.members.remove(m.id);
+        c.left.remove(m.id); // wieder ans Ende, falls jemand zweimal dabei war
+        c.left.put(m.id, m);
         CALLS.remove(m.id, c);
         ACTIVE_PEERS.remove(m.id);
         MUTED.remove(m.id);
+        SPEAKERS.remove(m.id);
         updatePeers(c);
     }
 
@@ -225,6 +238,11 @@ public final class CallManager {
 
     /** Anrufen. Wer schon im Gespraech ist, holt damit eine weitere Person dazu (Gruppenanruf). */
     public static void onRequest(ServerPlayer from, CallRequest req) {
+        if (!hasPhone(from) || req.target().equals(from.getUUID())) return;
+        long now = System.nanoTime();
+        Long previous = LAST_REQUEST.get(from.getUUID());
+        if (previous != null && now - previous < 1_000_000_000L) return;
+        LAST_REQUEST.put(from.getUUID(), now);
         MinecraftServer server = from.server;
         ServerPlayer target = server.getPlayerList().getPlayer(req.target());
         String targetName = target != null ? target.getGameProfile().getName() : "?";
@@ -281,6 +299,7 @@ public final class CallManager {
     }
 
     public static void onAnswer(ServerPlayer from, CallAnswer answer) {
+        if (!hasPhone(from)) return;
         Call c = CALLS.get(from.getUUID());
         if (c == null || c.id != answer.callId()) return;
         Member m = c.members.get(from.getUUID());
@@ -334,8 +353,49 @@ public final class CallManager {
         eventToJoined(server, c, CallEvent.LEFT, m.name, null);
     }
 
+    public static Set<UUID> speakerOwners() {
+        return Set.copyOf(SPEAKERS);
+    }
+
+    public static boolean hasActiveAudio() {
+        return !ACTIVE_PEERS.isEmpty();
+    }
+
+    public static boolean isSpeaker(UUID owner) { return SPEAKERS.contains(owner); }
+
+    public static boolean anySpeaker() {
+        return !SPEAKERS.isEmpty();
+    }
+
+    public static void onSpeaker(ServerPlayer from, CallSpeaker message) {
+        UUID owner = from.getUUID();
+        Call call = CALLS.get(owner);
+        Set<UUID> peers = activePeers(owner);
+        if (call == null || call.id != message.callId() || peers.isEmpty()) return;
+        if (!message.enabled()) {
+            SPEAKERS.remove(owner);
+            return;
+        }
+        if (!dev.blockphone.Platform.loaded("voicechat") || !hasPhone(from) || !SPEAKERS.add(owner)) return;
+        Member member = call.members.get(owner);
+        long now = System.currentTimeMillis();
+        if (now - member.speakerNoticeAt < 2000) return;
+        member.speakerNoticeAt = now;
+        var notice = net.minecraft.network.chat.Component.translatable("call.blockphone.speaker_notice", member.name);
+        for (UUID peer : peers) {
+            ServerPlayer listener = from.server.getPlayerList().getPlayer(peer);
+            if (listener == null) continue;
+            //? if >=26.4 {
+            /*listener.sendOverlayMessage(notice);
+            *///?} else {
+            listener.displayClientMessage(notice, true);
+            //?}
+        }
+    }
+
     /** Mikrofon / Kamera im Anruf an oder aus. */
     public static void onMedia(ServerPlayer from, CallMedia media) {
+        if (!hasPhone(from)) return;
         Call c = CALLS.get(from.getUUID());
         Member m = c == null ? null : c.members.get(from.getUUID());
         if (m == null) return;
@@ -350,11 +410,12 @@ public final class CallManager {
     private static final Set<UUID> CAMERA = new HashSet<>();
 
     public static void onCamera(ServerPlayer from, CameraUse use) {
-        if (use.on()) CAMERA.add(from.getUUID());
-        else CAMERA.remove(from.getUUID());
+        if (!use.on()) CAMERA.remove(from.getUUID());
+        else if (hasPhone(from)) CAMERA.add(from.getUUID());
     }
 
     public static void onNotes(ServerPlayer from, NotesSync sync) {
+        if (!hasPhone(from)) return;
         NOTES.put(from.getUUID(), List.copyOf(sync.notes()));
     }
 
@@ -384,6 +445,7 @@ public final class CallManager {
      * Hoechstens 20 Bilder pro Sekunde je Absender.
      */
     public static void onVideo(ServerPlayer from, VideoUp part) {
+        if (!from.isAlive() || !hasPhone(from)) return;
         Call c = CALLS.get(from.getUUID());
         if (c == null) return;
         Member me = c.members.get(from.getUUID());
@@ -425,9 +487,9 @@ public final class CallManager {
         }
         VideoDown down = new VideoDown(from.getUUID(), jpeg, part.backCamera());
         for (ServerPlayer p : from.server.getPlayerList().getPlayers()) {
-            if (p == from) continue;
+            if (p == from || PrivacyManager.eitherBlocked(from.getUUID(), p.getUUID())) continue;
             boolean send = others.contains(p) || near(p, from);
-            for (int i = 0; !send && i < others.size(); i++) send = near(p, others.get(i));
+            for (int i = 0; !send && i < others.size(); i++) send = !PrivacyManager.eitherBlocked(p.getUUID(), others.get(i).getUUID()) && near(p, others.get(i));
             if (send) PacketDistributor.sendToPlayer(p, down);
         }
     }
@@ -444,7 +506,17 @@ public final class CallManager {
 
         for (Call c : new HashSet<>(CALLS.values())) {
             for (Member m : List.copyOf(c.members.values())) {
-                if (m.joined || !c.members.containsKey(m.id) || now - m.invitedMs <= RING_TIMEOUT_MS) continue;
+                if (!c.members.containsKey(m.id)) continue;
+                ServerPlayer participant = server.getPlayerList().getPlayer(m.id);
+                boolean died = participant != null && !participant.isAlive();
+                if (died || (tick % 10 == 0 && (participant == null || !hasPhone(participant)))) {
+                    if (died) FRAME_PARTS.remove(m.id);
+                    remove(server, c, m, CallState.ENDED);
+                    settle(server, c, CallState.UNAVAILABLE);
+                    eventToJoined(server, c, CallEvent.UNAVAILABLE, m.name, null);
+                    continue;
+                }
+                if (m.joined || now - m.invitedMs <= RING_TIMEOUT_MS) continue;
                 remove(server, c, m, CallState.MISSED);
                 settle(server, c, CallState.MISSED);
                 eventToJoined(server, c, CallEvent.NO_ANSWER, m.name, null);
@@ -462,6 +534,7 @@ public final class CallManager {
             }
         }
 
+        dev.blockphone.server.call.voice.VoicePositions.capture(server);
         if (tick % 2 == 0) {
             for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) {
                 if (phoneInHand(p)) {
@@ -492,6 +565,7 @@ public final class CallManager {
     }
 
     public static void onLogout(ServerPlayer p) {
+        LAST_REQUEST.remove(p.getUUID());
         NOTES.remove(p.getUUID());
         CAMERA.remove(p.getUUID());
         LAST_FRAME.remove(p.getUUID());
@@ -511,9 +585,12 @@ public final class CallManager {
     }
 
     public static void onServerStopped() {
+        LAST_REQUEST.clear();
+        dev.blockphone.server.call.voice.VoicePositions.clear();
         CALLS.clear();
         ACTIVE_PEERS.clear();
         MUTED.clear();
+        SPEAKERS.clear();
         CAMERA.clear();
         NOTES.clear();
         LAST_FRAME.clear();

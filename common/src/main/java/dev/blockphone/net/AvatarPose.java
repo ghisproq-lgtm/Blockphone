@@ -18,8 +18,14 @@ public record AvatarPose(float headYaw, float headPitch, float mainSwing, float 
         float yaw = Mth.wrapDegrees(Mth.lerp(partialTick, p.yHeadRotO, p.yHeadRot)
                 - Mth.lerp(partialTick, p.yBodyRotO, p.yBodyRot));
         float pitch = p.getViewXRot(partialTick);
+//? if >=26.4 {
+/*        float swing = p.getSwingAnimation(partialTick);
+        var cs = p.getCurrentSwing();
+        boolean main = cs == null || cs.hand() != InteractionHand.OFF_HAND;
+*///?} else {
         float swing = p.getAttackAnim(partialTick);
         boolean main = p.swingingArm != InteractionHand.OFF_HAND;
+//?}
         return new AvatarPose(yaw, pitch, main ? swing : 0, main ? 0 : swing, p.isCrouching(), phoneInOffhand);
     }
 

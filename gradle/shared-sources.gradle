@@ -1,3 +1,130 @@
+// Matrix-Laeufe duerfen nur eine frische, vom Runner markierte GameDir benutzen.
+ext.blockphoneMatrixGameDir = null
+ext.blockphoneMatrixRole = providers.gradleProperty('blockphoneMatrixRole').orElse('baseline').get()
+ext.blockphoneMatrixProperties = [:]
+def matrixRole = blockphoneMatrixRole
+def groupRoles = [group_host: 'BlockphoneHost', group_guest: 'BlockphoneGuest', group_third: 'BlockphoneThird']
+ext.blockphoneMatrixUser = ([host: 'BlockphoneHost', guest: 'BlockphoneGuest'] + groupRoles)[matrixRole]
+def matrixGroup = providers.gradleProperty('blockphoneMatrixGroup').orElse('false').get() == 'true'
+def matrixGroupLan = providers.gradleProperty('blockphoneMatrixGroupLan').orElse('false').get() == 'true'
+if (matrixGroupLan && (!matrixGroup || !groupRoles.containsKey(matrixRole))) {
+    throw new GradleException('Integrated LAN mode requires a three-client role')
+}
+if (matrixGroup != (groupRoles.containsKey(matrixRole) || (matrixRole == 'server' && matrixGroup))) {
+    throw new GradleException('Unexpected matrix role for three-client mode')
+}
+if (!(matrixRole in (['baseline', 'server', 'host', 'guest'] + groupRoles.keySet()))) throw new GradleException('Unknown matrix role')
+def requestedMatrixDir = providers.gradleProperty('blockphoneMatrixDir').orNull
+if (requestedMatrixDir != null) {
+    def requested = new File(requestedMatrixDir)
+    if (!requested.isAbsolute()) throw new GradleException('Matrix game directory must be absolute')
+    def candidate = requested.canonicalFile
+    def temp = new File(System.getProperty('java.io.tmpdir')).canonicalFile.toPath()
+    def allowed = matrixRole == 'server' ? ['.blockphone-matrix-run', 'matrix-server.fixture', 'server.properties', 'config', 'eula.txt'] : ['.blockphone-matrix-run']
+    if (!candidate.toPath().startsWith(temp) || candidate.name != 'game' ||
+            (matrixRole == 'baseline' && !candidate.parentFile.parentFile.name.startsWith('blockphone-matrix-')) ||
+            (matrixRole != 'baseline' && (candidate.parentFile.name != matrixRole ||
+                candidate.parentFile.parentFile.name != 'multiplayer' ||
+                !candidate.parentFile.parentFile.parentFile.parentFile.name.startsWith('blockphone-matrix-'))) ||
+            !new File(candidate, '.blockphone-matrix-run').isFile() ||
+            !(candidate.list() as List).every { it in allowed }) {
+        throw new GradleException('Refusing to use an existing or unmarked Minecraft game directory')
+    }
+    ext.blockphoneMatrixGameDir = candidate
+    ext.blockphoneMatrixProperties = ['blockphone.matrix': 'true',
+            'blockphone.matrix.results': new File(candidate, 'matrix.tsv').absolutePath]
+    if (matrixRole != 'baseline') {
+        def port = providers.gradleProperty('blockphoneMatrixPort').orElse('').get()
+        if (!(port ==~ /[0-9]{4,5}/) || port.toInteger() < 1024 || port.toInteger() > 65535) {
+            throw new GradleException('Invalid matrix loopback port')
+        }
+        ext.blockphoneMatrixProperties.putAll(['blockphone.matrix.role': matrixRole, 'blockphone.matrix.port': port])
+        if (matrixGroup) {
+            ext.blockphoneMatrixProperties['blockphone.matrix.group'] = 'true'
+            if (matrixGroupLan) ext.blockphoneMatrixProperties['blockphone.matrix.groupLan'] = 'true'
+            ext.blockphoneMatrixProperties['blockphone.matrix.groupDir'] = candidate.parentFile.parentFile.absolutePath
+        }
+        if (matrixRole == 'server') {
+            def config = new Properties()
+            new File(candidate, 'server.properties').withInputStream { config.load(it) }
+            if (config.getProperty('server-ip') != '127.0.0.1' || config.getProperty('server-port') != port ||
+                    config.getProperty('enable-rcon') != 'false' || config.getProperty('enable-query') != 'false') {
+                throw new GradleException('Refusing matrix server configuration that is not exclusively loopback')
+            }
+        } else if (!matrixGroup) {
+            def other = matrixRole == 'host' ? 'guest' : 'host'
+            def expected = new File(candidate.parentFile.parentFile, other + '/game').canonicalFile
+            def peer = new File(providers.gradleProperty('blockphoneMatrixPeerDir').orElse('').get()).canonicalFile
+            if (peer != expected || !new File(peer, '.blockphone-matrix-run').isFile()) {
+                throw new GradleException('Matrix peer directory must be the marked opposite-role directory')
+            }
+            ext.blockphoneMatrixProperties['blockphone.matrix.peerDir'] = peer.absolutePath
+        }
+    }
+} else if (matrixRole != 'baseline') {
+    throw new GradleException('Matrix role requires a marked game directory')
+}
 def shared = evaluationDependsOn(':common:' + project.name)
 sourceSets.main.java.source(shared.sourceSets.main.java)
 sourceSets.main.resources.source(shared.sourceSets.main.resources)
+
+// Der Dev-Harness darf in lokalen Laeufen kompilieren, aber nie in Release- oder Quellen-JARs landen.
+def devJavaRoots = [rootProject.file('common/src/devTest/java'), rootProject.file(project.parent.name + '/src/devTest/java')]
+def devTypes = devJavaRoots.collectMany { root ->
+    rootProject.fileTree(root).matching { include '**/*.java' }.files.collect { source ->
+        root.toPath().relativize(source.toPath()).toString().replace('\\', '/').replaceFirst(/\.java$/, '')
+    }
+} as Set
+// Fuer die Auslieferung auch die Testaufrufe und Hilfsmethoden vor javac entfernen.
+if (providers.gradleProperty('blockphoneRelease').isPresent()) {
+    def mainJava = sourceSets.main.java
+    def cleanJava = tasks.register('prepareReleaseJava', Sync) {
+        from(mainJava)
+        into(layout.buildDirectory.dir('generated/blockphoneRelease'))
+        filteringCharset = 'UTF-8'
+        exclude 'dev/blockphone/client/DevHarness.java'
+        exclude { entry -> devTypes.contains(entry.path.replaceFirst(/\.java$/, '')) }
+        filesMatching('**/*.java') {
+            boolean skip = false
+            filter { String line ->
+                if (line.trim() == '// @dev') { skip = true; return null }
+                if (line.trim() == '// @end-dev') { skip = false; return null }
+                if (skip || line.endsWith('// @dev-line')) return null
+                return line.replace('// @release ', '')
+            }
+        }
+    }
+    tasks.named('compileJava', JavaCompile) { setSource(cleanJava) }
+    tasks.matching { it.name == 'sourcesJar' }.configureEach { enabled = false }
+}
+tasks.withType(Jar).configureEach {
+    exclude { entry ->
+        def path = entry.path
+        !entry.directory && (path.endsWith('.class') || path.endsWith('.java')) &&
+            devTypes.contains(path.replaceFirst(/\.(class|java)$/, '').replaceFirst(/\$[^\/]+$/, ''))
+    }
+}
+
+apply from: rootProject.file('gradle/stonecutter-mappings.gradle')
+
+// 26.4+ nutzt andere Rezept-, Advancement- und Loot-Codecs als 1.21.1.
+if (project.name in ['26.4', '26.4.1']) {
+    def modernBlockphoneData = rootProject.file('common/src/main/resources-26.4.1')
+    sourceSets.main.resources.srcDir(modernBlockphoneData)
+    tasks.named('processResources') {
+        filesMatching([
+            'data/blockphone/recipe/phone_*.json',
+            'data/blockphone/recipe/tripod.json',
+            'data/blockphone/advancement/recipes/misc/phone.json',
+            'data/blockphone/advancement/recipes/misc/tripod.json',
+            'data/blockphone/loot_table/blocks/tripod.json'
+        ]) { details ->
+            if (!details.file.toPath().startsWith(modernBlockphoneData.toPath())) {
+                details.exclude()
+            }
+        }
+    }
+}
+
+def fixtureScript = rootProject.file('gradle/matrix-addon.gradle')
+if (fixtureScript.isFile() && rootProject.file('matrix-addon').isDirectory()) apply from: fixtureScript

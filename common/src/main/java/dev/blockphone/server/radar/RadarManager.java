@@ -1,5 +1,7 @@
 package dev.blockphone.server.radar;
 
+import dev.blockphone.server.SavedTags;
+import dev.blockphone.server.PrivacyManager;
 import dev.blockphone.server.PhoneAdvancements;
 import dev.blockphone.LocationVisibility;
 import dev.blockphone.Blockphone;
@@ -118,38 +120,54 @@ public final class RadarManager {
             setDirty();
         }
 
+//? if <26.4 {
         static Data load(CompoundTag tag, HolderLookup.Provider lookup) {
+            return load(tag);
+        }
+
+//?}
+        static Data load(CompoundTag tag) {
             Data d = new Data();
-            d.oldTicks = !tag.getBoolean("realTime");
-            ListTag shares = tag.getList("shares", Tag.TAG_COMPOUND);
+            d.oldTicks = !SavedTags.getBoolean(tag, "realTime");
+            ListTag shares = SavedTags.getList(tag, "shares", Tag.TAG_COMPOUND);
             for (int i = 0; i < shares.size(); i++) {
-                CompoundTag s = shares.getCompound(i);
-                if (!s.hasUUID("from") || !s.hasUUID("to")) continue;
-                ShareEntry e = new ShareEntry(s.getUUID("from"), s.getUUID("to"), s.getString("toName"),
-                        s.getLong("start"), s.getLong("end"));
-                e.hidden = s.getBoolean("hidden");
-                e.unseen = s.getBoolean("unseen");
+                CompoundTag s = SavedTags.getCompound(shares, i);
+                if (!SavedTags.hasUUID(s, "from") || !SavedTags.hasUUID(s, "to")) continue;
+                ShareEntry e = new ShareEntry(SavedTags.getUUID(s, "from"), SavedTags.getUUID(s, "to"), SavedTags.getString(s, "toName"),
+                        SavedTags.getLong(s, "start"), SavedTags.getLong(s, "end"));
+                e.hidden = SavedTags.getBoolean(s, "hidden");
+                e.unseen = SavedTags.getBoolean(s, "unseen");
                 d.byFrom.computeIfAbsent(e.from, k -> new LinkedHashMap<>()).put(e.to, e);
             }
-            ListTag spots = tag.getList("spots", Tag.TAG_COMPOUND);
+            ListTag spots = SavedTags.getList(tag, "spots", Tag.TAG_COMPOUND);
             for (int i = 0; i < spots.size(); i++) {
-                CompoundTag s = spots.getCompound(i);
-                ResourceLocation dim = ResourceLocation.tryParse(s.getString("dim"));
-                if (!s.hasUUID("id") || dim == null) continue;
-                d.spots.put(s.getUUID("id"), new Known(s.getString("name"), dim,
-                        s.getDouble("x"), s.getDouble("y"), s.getDouble("z"), s.getLong(d.oldTicks ? "tick" : "time")));
+                CompoundTag s = SavedTags.getCompound(spots, i);
+                ResourceLocation dim = ResourceLocation.tryParse(SavedTags.getString(s, "dim"));
+                if (!SavedTags.hasUUID(s, "id") || dim == null) continue;
+                d.spots.put(SavedTags.getUUID(s, "id"), new Known(SavedTags.getString(s, "name"), dim,
+                        SavedTags.getDouble(s, "x"), SavedTags.getDouble(s, "y"), SavedTags.getDouble(s, "z"), SavedTags.getLong(s, d.oldTicks ? "tick" : "time")));
             }
             return d;
         }
 
+//? if >=26.4 {
+/*        private CompoundTag writeTag() {
+            return writeTag(new CompoundTag());
+        }
+*///?} else {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
+            return writeTag(tag);
+        }
+//?}
+
+        private CompoundTag writeTag(CompoundTag tag) {
             ListTag shares = new ListTag();
             for (Map<UUID, ShareEntry> m : byFrom.values()) {
                 for (ShareEntry e : m.values()) {
                     CompoundTag s = new CompoundTag();
-                    s.putUUID("from", e.from);
-                    s.putUUID("to", e.to);
+                    SavedTags.putUUID(s, "from", e.from);
+                    SavedTags.putUUID(s, "to", e.to);
                     s.putString("toName", e.toName);
                     s.putLong("start", e.start);
                     s.putLong("end", e.end);
@@ -163,7 +181,7 @@ public final class RadarManager {
             for (Map.Entry<UUID, Known> en : spots.entrySet()) {
                 Known k = en.getValue();
                 CompoundTag s = new CompoundTag();
-                s.putUUID("id", en.getKey());
+                SavedTags.putUUID(s, "id", en.getKey());
                 s.putString("name", k.name);
                 s.putString("dim", k.dim.toString());
                 s.putDouble("x", k.x);
@@ -194,10 +212,22 @@ public final class RadarManager {
         }
     }
 
+//? if >=26.4 {
+/*    private static final net.minecraft.world.level.saveddata.SavedDataType<Data> FACTORY =
+            new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace("blockphone_radar"),
+                    Data::new, CompoundTag.CODEC.xmap(Data::load, Data::writeTag),
+                    net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+*///?} else {
     private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, Data::load, null);
+//?}
 
     private static Data data(MinecraftServer server) {
+//? if >=26.4 {
+/*        dev.blockphone.server.WorldUpgrade.run(server);
+        Data d = server.overworld().getDataStorage().computeIfAbsent(FACTORY);
+*///?} else {
         Data d = server.overworld().getDataStorage().computeIfAbsent(FACTORY, "blockphone_radar");
+//?}
         if (d.oldTicks) d.toRealTime(server.overworld().getGameTime());
         return d;
     }
@@ -206,11 +236,35 @@ public final class RadarManager {
         return System.currentTimeMillis();
     }
 
+    // Alte Welten koennen noch Freigaben zwischen blockierten Spielern enthalten.
+    public static void removeBlockedShares(MinecraftServer server) {
+        Data d = data(server);
+        List<ShareEntry> stale = new ArrayList<>();
+        for (var shares : d.byFrom.values()) {
+            for (ShareEntry e : shares.values()) {
+                if (PrivacyManager.eitherBlocked(e.from, e.to)) stale.add(e);
+            }
+        }
+        stale.forEach(d::remove);
+    }
+
+    public static void onBlock(ServerPlayer player, UUID other) {
+        Data d = data(player.server);
+        ShareEntry outgoing = d.get(player.getUUID(), other);
+        ShareEntry incoming = d.get(other, player.getUUID());
+        if (outgoing == null && incoming == null) return;
+        if (outgoing != null) d.remove(outgoing);
+        if (incoming != null) d.remove(incoming);
+        sendState(player);
+        sendState(player.server.getPlayerList().getPlayer(other));
+    }
+
     // ------------------------------------------------------------ vom Client
 
     public static void onShare(ServerPlayer from, Share msg) {
         MinecraftServer server = from.server;
         if (msg.target().equals(from.getUUID())) return;
+        if (PrivacyManager.eitherBlocked(from.getUUID(), msg.target())) return;
         if (!PhoneServerApi.hasPhone(from)) return; // nur mit Handy
         ServerPlayer target = server.getPlayerList().getPlayer(msg.target());
         Data d = data(server);
@@ -312,7 +366,7 @@ public final class RadarManager {
         List<Incoming> in = new ArrayList<>();
         for (Map<UUID, ShareEntry> m : d.byFrom.values()) {
             ShareEntry e = m.get(me);
-            if (e == null) continue;
+            if (e == null || PrivacyManager.eitherBlocked(e.from, me)) continue;
             Known k = d.spots.get(e.from);
             ServerPlayer source = server.getPlayerList().getPlayer(e.from);
             if (k == null || (source != null && LocationVisibility.sneaking(source))) continue;
@@ -408,7 +462,7 @@ public final class RadarManager {
             LIVE.add(en.getKey());
             Spot spot = new Spot(k.dim, k.x, k.y, k.z, k.time, true);
             for (ShareEntry e : en.getValue().values()) {
-                if (e.hidden) continue;
+                if (e.hidden || PrivacyManager.eitherBlocked(e.from, e.to)) continue;
                 ServerPlayer to = server.getPlayerList().getPlayer(e.to);
                 if (to == null || changed.contains(e.to) || !PacketDistributor.canSend(to, Moved.TYPE)) continue;
                 Moved batch = batches.computeIfAbsent(to, x -> new Moved(new ArrayList<>(), new ArrayList<>()));
@@ -429,7 +483,7 @@ public final class RadarManager {
         // Mitteilungen fuer Teilen, das waehrend der Abwesenheit begonnen hat
         for (Map<UUID, ShareEntry> m : d.byFrom.values()) {
             ShareEntry e = m.get(p.getUUID());
-            if (e == null) continue;
+            if (e == null || PrivacyManager.eitherBlocked(e.from, e.to)) continue;
             if (e.unseen && PacketDistributor.canSend(p, State.TYPE)) {
                 e.unseen = false;
                 d.setDirty();

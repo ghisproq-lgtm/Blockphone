@@ -275,12 +275,20 @@ final class FallingBlocks extends Game {
 
     /** Gehaltene Tasten wiederholen (eigene Wiederholung statt der vom System, gleichmaessiger). */
     private void heldKeys() {
+//? if >=26.4 {
+/*        var it = held.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            int key = e.getKey();
+            if (!InputConstants.isKeyDown(key)) {
+*///?} else {
         long window = Minecraft.getInstance().getWindow().getWindow();
         var it = held.entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
             int key = e.getKey();
             if (!InputConstants.isKeyDown(window, key)) {
+//?}
                 it.remove();
                 continue;
             }
@@ -431,6 +439,7 @@ final class FallingBlocks extends Game {
         return y + 20;
     }
 
+    // @dev
     // ------------------------------------------------------------ fuer den Testlauf
 
     /** Untere Reihen fuellen, nur die rechte Spalte frei, und eine lange Stange senkrecht darueber. */
@@ -455,4 +464,5 @@ final class FallingBlocks extends Game {
         }
         hardDrop();
     }
+    // @end-dev
 }

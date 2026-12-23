@@ -20,6 +20,7 @@ public final class MapsEvents {
     }
 
     public static void onLogout() {
+        MapsApp.resetSession();
         Waypoints.unload();
         MapTiles.clear();
         XaeroSync.reset();
@@ -28,6 +29,8 @@ public final class MapsEvents {
     public static void onClientTick() {
         Minecraft mc = Minecraft.getInstance();
         XaeroSync.tick(mc);
-        if (MapsTest.ENABLED) MapsTest.tick(mc);
+        // @dev
+        if (dev.blockphone.client.DevHarness.AVAILABLE && MapsTest.ENABLED) MapsTest.tick(mc);
+        // @end-dev
     }
 }

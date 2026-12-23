@@ -229,7 +229,11 @@ public final class XaeroSync {
 
     private static InputConstants.Key freeKey(KeyMapping[] all) {
         for (int code : SPARE) {
+//? if >=26.4 {
+/*            InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(code);
+*///?} else {
             InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(code);
+//?}
             boolean used = false;
             for (KeyMapping k : all) {
                 if (k.saveString().equals(key.getName())) {
@@ -242,6 +246,7 @@ public final class XaeroSync {
         return null;
     }
 
+    // @dev
     /** Fuer den Test. */
     static void debugAddXaeroWaypoint(String name, int x, int y, int z) {
         if (!active()) return;
@@ -259,4 +264,5 @@ public final class XaeroSync {
                     k.isDefault() ? "" : " (geaendert, Standard " + k.getDefaultKey().getName() + ")");
         }
     }
+    // @end-dev
 }

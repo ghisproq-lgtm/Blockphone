@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.blockphone.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["NeoCameraFrameMixin", "SelfieAvatarMixin", "SodiumWorldRendererMixin", "SodiumSectionsMixin", "CameraTargetMixin", "CameraSizeMixin", "CameraReloadMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

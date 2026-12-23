@@ -5,7 +5,6 @@ import com.mojang.logging.LogUtils;
 import dev.blockphone.Blockphone;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 
@@ -50,6 +49,8 @@ public final class Photos {
     private static List<File> files;
     private static final Map<String, Image> THUMBS = new HashMap<>();
     private static final Set<String> LOADING = new HashSet<>();
+    /** Nicht lesbare Fotos: nicht bei jedem Bild neu versuchen. */
+    private static final Set<String> FAILED = new HashSet<>();
     private static Image full;
     private static String fullKey;
     private static int counter;
@@ -124,6 +125,7 @@ public final class Photos {
     /** Liste neu einlesen (nach neuem Foto oder Loeschen). Nur im Render-Thread aufrufen. */
     public static void changed() {
         files = null;
+        FAILED.clear();
     }
 
     /** Alle Fotos, neueste zuerst. */
@@ -142,10 +144,11 @@ public final class Photos {
         String key = key(f);
         Image img = THUMBS.get(key);
         if (img != null) return img;
-        if (LOADING.add(key)) {
+        if (!FAILED.contains(key) && LOADING.add(key)) {
             load(f, thumbW(), thumbH()).thenAcceptAsync(n -> {
                 LOADING.remove(key);
                 if (n != null) THUMBS.put(key, register("thumb", n));
+                else FAILED.add(key);
             }, Minecraft.getInstance());
         }
         return null;
@@ -169,7 +172,7 @@ public final class Photos {
     public static Image putThumb(File f, NativeImage small) {
         Image img = register("thumb", small);
         Image old = THUMBS.put(key(f), img);
-        if (old != null) Minecraft.getInstance().getTextureManager().release(old.id());
+        if (old != null) PhoneImageTexture.release(old.id());
         return img;
     }
 
@@ -182,21 +185,22 @@ public final class Photos {
         }
         if (times().remove(f.getName()) != null) saveTimes();
         Image t = THUMBS.remove(key(f));
-        if (t != null) Minecraft.getInstance().getTextureManager().release(t.id());
+        if (t != null) PhoneImageTexture.release(t.id());
         if (key(f).equals(fullKey)) releaseFull();
         changed();
         return true;
     }
 
     public static void releaseFull() {
-        if (full != null) Minecraft.getInstance().getTextureManager().release(full.id());
+        if (full != null) PhoneImageTexture.release(full.id());
         full = null;
         fullKey = null;
     }
 
     public static void clear() {
-        for (Image t : THUMBS.values()) Minecraft.getInstance().getTextureManager().release(t.id());
+        for (Image t : THUMBS.values()) PhoneImageTexture.release(t.id());
         THUMBS.clear();
+        FAILED.clear();
         releaseFull();
         files = null;
     }
@@ -210,7 +214,7 @@ public final class Photos {
     private static Image register(String kind, NativeImage img) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "photo/" + kind + "_" + (counter++));
         int w = img.getWidth(), h = img.getHeight();
-        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(img));
+        PhoneImageTexture.register(id, img);
         return new Image(id, w, h);
     }
 
@@ -240,14 +244,14 @@ public final class Photos {
                 long r = 0, g = 0, b = 0, n = 0;
                 for (int yy = y0; yy < y1; yy += ys) {
                     for (int xx = x0; xx < x1; xx += xs) {
-                        int c = src.getPixelRGBA(xx, yy); // ABGR
+                        int c = PhoneImageTexture.pixelAbgr(src, xx, yy); // ABGR
                         r += c & 0xFF;
                         g += (c >> 8) & 0xFF;
                         b += (c >> 16) & 0xFF;
                         n++;
                     }
                 }
-                out.setPixelRGBA(x, y, 0xFF000000 | (int) (b / n) << 16 | (int) (g / n) << 8 | (int) (r / n));
+                PhoneImageTexture.putAbgr(out, x, y, 0xFF000000 | (int) (b / n) << 16 | (int) (g / n) << 8 | (int) (r / n));
             }
         }
         return out;

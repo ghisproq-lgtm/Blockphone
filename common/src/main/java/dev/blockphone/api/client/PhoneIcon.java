@@ -44,9 +44,18 @@ public interface PhoneIcon {
             // scharfer Bildschirm: jeder Item-Pixel ganze Bildpunkte gross, kantig wie in Minecraft
             float s = dev.blockphone.client.PhoneHd.snapScale(size * 0.7f / 16f);
             g.pose().pushPose();
+//? if >=26.4 {
+/*            g.pose().translate(dev.blockphone.client.PhoneHd.snap(x + (size - 16 * s) / 2f),
+                    dev.blockphone.client.PhoneHd.snap(y + (size - 16 * s) / 2f));
+*///?} else {
             g.pose().translate(dev.blockphone.client.PhoneHd.snap(x + (size - 16 * s) / 2f),
                     dev.blockphone.client.PhoneHd.snap(y + (size - 16 * s) / 2f), 0);
+//?}
+//? if >=26.4 {
+/*            g.pose().scale(s, s);
+*///?} else {
             g.pose().scale(s, s, 1f);
+//?}
             g.renderItem(copy, 0, 0);
             g.pose().popPose();
         });
@@ -60,9 +69,18 @@ public interface PhoneIcon {
             float s = dev.blockphone.client.PhoneHd.snapScale(size / 16f);
             int color = PhoneUi.isLight(background) ? PhoneUi.TEXT : PhoneUi.WHITE;
             g.pose().pushPose();
+//? if >=26.4 {
+/*            g.pose().translate(dev.blockphone.client.PhoneHd.snap(x + size / 2f - (font.width(text) / 2) * s),
+                    dev.blockphone.client.PhoneHd.snap(y + size / 2f - 3.5f * s));
+*///?} else {
             g.pose().translate(dev.blockphone.client.PhoneHd.snap(x + size / 2f - (font.width(text) / 2) * s),
                     dev.blockphone.client.PhoneHd.snap(y + size / 2f - 3.5f * s), 0);
+//?}
+//? if >=26.4 {
+/*            g.pose().scale(s, s);
+*///?} else {
             g.pose().scale(s, s, 1f);
+//?}
             g.drawString(font, text, 0, 0, color, false);
             g.pose().popPose();
         });
@@ -75,10 +93,16 @@ public interface PhoneIcon {
      */
     static PhoneIcon texture(ResourceLocation texture, int textureSize) {
         return (g, x, y, size, hovered) -> {
+//? if <26.4 {
             RenderSystem.enableBlend();
+//?}
+//? if <26.4 {
             RenderSystem.defaultBlendFunc();
-            g.blit(texture, x, y, size, size, 0f, 0f, textureSize, textureSize, textureSize, textureSize);
+//?}
+            dev.blockphone.client.PhoneTextures.blit(g, texture, x, y, size, size, 0f, 0f, textureSize, textureSize, textureSize, textureSize);
+//? if <26.4 {
             RenderSystem.disableBlend();
+//?}
             if (hovered) PhoneUi.roundedRect(g, x, y, x + size, y + size, size / 5, 0x30FFFFFF);
         };
     }
@@ -95,10 +119,18 @@ public interface PhoneIcon {
         int cell = Math.max(1, 28 / rows.length);
         return new Colored(badgeColor, (g, x, y, size, hovered) -> {
             g.pose().pushPose();
+//? if >=26.4 {
+/*            g.pose().translate(x, y);
+*///?} else {
             g.pose().translate(x, y, 0);
+//?}
             if (size != 28) {
                 float s = dev.blockphone.client.PhoneHd.snapScale(size / 28f);
+//? if >=26.4 {
+/*                g.pose().scale(s, s);
+*///?} else {
                 g.pose().scale(s, s, 1f);
+//?}
             }
             PhoneUi.iconTile(g, 0, 0, 28, hovered ? hoverBackground : background);
             PhoneUi.pixelGrid(g, 0, 0, cell, rows, colors);

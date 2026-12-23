@@ -1,3 +1,4 @@
+//? if <26.4 {
 package dev.blockphone.mixin;
 
 import dev.blockphone.client.*;
@@ -19,3 +20,4 @@ abstract class HolderMixin {
     @Inject(method = "render(Lnet/minecraft/client/player/AbstractClientPlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("RETURN"))
     private void pop(CallbackInfo ci) { PhoneItemRenderer.popHolder(); }
 }
+//?}

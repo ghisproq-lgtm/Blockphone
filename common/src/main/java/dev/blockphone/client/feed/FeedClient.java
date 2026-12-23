@@ -1,5 +1,6 @@
 package dev.blockphone.client.feed;
 
+import dev.blockphone.client.PhoneImageTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.blockphone.Blockphone;
@@ -21,7 +22,6 @@ import dev.blockphone.net.FeedPayloads.Upload;
 import dev.blockphone.net.FeedPayloads.Uploaded;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -87,6 +87,8 @@ public final class FeedClient {
     static boolean loaded() { return loaded; }
 
     static boolean enabled() { return enabled; }
+
+    public static void setEnabled(boolean value) { enabled = value; }
 
     static List<Post> posts() { return posts; }
 
@@ -227,7 +229,7 @@ public final class FeedClient {
             LinkedHashMap<Integer, Photos.Image> cache = msg.small() ? SMALL : BIG;
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID, "feed/" + textures++);
             int w = img.getWidth(), h = img.getHeight();
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(img));
+            PhoneImageTexture.register(id, img);
             release(cache.put(msg.post(), new Photos.Image(id, w, h)));
             Iterator<Photos.Image> it = cache.values().iterator();
             for (int n = cache.size() - (msg.small() ? KEEP_SMALL : KEEP_BIG); n > 0; n--) {
@@ -239,7 +241,7 @@ public final class FeedClient {
     }
 
     private static void release(Photos.Image img) {
-        if (img != null) Minecraft.getInstance().getTextureManager().release(img.id());
+        if (img != null) PhoneImageTexture.release(img.id());
     }
 
     private static NativeImage decode(byte[] jpeg) {
@@ -255,7 +257,7 @@ public final class FeedClient {
                 for (int y = 0; y < bi.getHeight(); y++) {
                     for (int x = 0; x < bi.getWidth(); x++) {
                         int rgb = bi.getRGB(x, y);
-                        img.setPixelRGBA(x, y, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | (rgb >> 16) & 0xFF); // ABGR
+                        PhoneImageTexture.putAbgr(img, x, y, 0xFF000000 | (rgb & 0xFF) << 16 | (rgb & 0xFF00) | (rgb >> 16) & 0xFF); // ABGR
                     }
                 }
                 return img;

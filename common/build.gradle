@@ -5,3 +5,10 @@ plugins {
 // Die Loader kompilieren diese Quellen mit ihrer Minecraft- und Mod-API.
 tasks.named('compileJava') { enabled = false }
 tasks.named('jar') { enabled = false }
+
+// Give Stonecutter a named input, but keep the harness compiled with main.
+sourceSets { devTest }
+sourceSets.main.java.source(sourceSets.devTest.java)
+tasks.named('compileDevTestJava') { enabled = false }
+
+apply from: rootProject.file('gradle/stonecutter-mappings.gradle')

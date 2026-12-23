@@ -65,28 +65,44 @@ public final class GamesManager {
             for (int i = 0; i < games.length; i++) games[i] = new HashMap<>();
         }
 
+//? if <26.4 {
         static Data load(CompoundTag tag, HolderLookup.Provider lookup) {
+            return load(tag);
+        }
+
+//?}
+        static Data load(CompoundTag tag) {
             Data d = new Data();
             for (int g = 0; g < GamesPayloads.GAMES; g++) {
-                ListTag list = tag.getList("game" + g, Tag.TAG_COMPOUND);
+                ListTag list = SavedTags.getList(tag, "game" + g, Tag.TAG_COMPOUND);
                 for (int i = 0; i < list.size(); i++) {
-                    CompoundTag e = list.getCompound(i);
-                    if (!e.hasUUID("id")) continue;
-                    d.games[g].put(e.getUUID("id"), new Entry(e.getString("name"), e.getInt("score"),
-                            e.getInt("count"), e.getInt("ticks"), e.getLong("when")));
+                    CompoundTag e = SavedTags.getCompound(list, i);
+                    if (!SavedTags.hasUUID(e, "id")) continue;
+                    d.games[g].put(SavedTags.getUUID(e, "id"), new Entry(SavedTags.getString(e, "name"), SavedTags.getInt(e, "score"),
+                            SavedTags.getInt(e, "count"), SavedTags.getInt(e, "ticks"), SavedTags.getLong(e, "when")));
                 }
             }
             return d;
         }
 
+//? if >=26.4 {
+/*        private CompoundTag writeTag() {
+            return writeTag(new CompoundTag());
+        }
+*///?} else {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider lookup) {
+            return writeTag(tag);
+        }
+//?}
+
+        private CompoundTag writeTag(CompoundTag tag) {
             for (int g = 0; g < GamesPayloads.GAMES; g++) {
                 ListTag list = new ListTag();
                 for (Map.Entry<UUID, Entry> en : games[g].entrySet()) {
                     Entry e = en.getValue();
                     CompoundTag t = new CompoundTag();
-                    t.putUUID("id", en.getKey());
+                    SavedTags.putUUID(t, "id", en.getKey());
                     t.putString("name", e.name);
                     t.putInt("score", e.score);
                     t.putInt("count", e.count);
@@ -108,10 +124,22 @@ public final class GamesManager {
         }
     }
 
+//? if >=26.4 {
+/*    private static final net.minecraft.world.level.saveddata.SavedDataType<Data> FACTORY =
+            new net.minecraft.world.level.saveddata.SavedDataType<>(net.minecraft.resources.Identifier.withDefaultNamespace("blockphone_games"),
+                    Data::new, CompoundTag.CODEC.xmap(Data::load, Data::writeTag),
+                    net.minecraft.util.datafix.DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+*///?} else {
     private static final SavedData.Factory<Data> FACTORY = new SavedData.Factory<>(Data::new, Data::load, null);
+//?}
 
     private static Data data(MinecraftServer server) {
+//? if >=26.4 {
+/*        WorldUpgrade.run(server);
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY);
+*///?} else {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "blockphone_games");
+//?}
     }
 
     /** Wann jeder online gekommen ist (Server-Ticks) und wann er zuletzt etwas gemeldet hat. */
@@ -195,12 +223,14 @@ public final class GamesManager {
         };
     }
 
+    // @dev
     /** Nur fuer den Testlauf: einen ausgedachten Eintrag in die Bestenliste legen. */
     public static void debugAddEntry(MinecraftServer server, int game, UUID id, String name, int score) {
         Data d = data(server);
         d.games[game].put(id, new Entry(name, score, 0, 0, System.currentTimeMillis()));
         d.setDirty();
     }
+    // @end-dev
 
     // ------------------------------------------------------------ Ereignisse
 

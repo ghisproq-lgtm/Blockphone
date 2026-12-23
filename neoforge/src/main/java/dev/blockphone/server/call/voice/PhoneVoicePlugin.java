@@ -1,21 +1,11 @@
 package dev.blockphone.server.call.voice;
 
 import de.maxhenkel.voicechat.api.ForgeVoicechatPlugin;
-import de.maxhenkel.voicechat.api.Group;
-import de.maxhenkel.voicechat.api.ServerPlayer;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
-import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
-import de.maxhenkel.voicechat.api.packets.StaticSoundPacket;
 import dev.blockphone.Blockphone;
-import dev.blockphone.server.call.CallManager;
-import net.minecraft.world.entity.Entity;
-
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Ton im Anruf ueber Simple Voice Chat. Wird nur von Simple Voice Chat geladen,
@@ -45,32 +35,6 @@ public class PhoneVoicePlugin implements VoicechatPlugin {
 
     private void onMicrophone(MicrophonePacketEvent event) {
         VoicechatConnection sender = event.getSenderConnection();
-        if (sender == null) return;
-        ServerPlayer senderPlayer = sender.getPlayer();
-        UUID senderId = senderPlayer.getUuid();
-        Set<UUID> peers = CallManager.activePeers(senderId);
-        if (peers.isEmpty() || CallManager.isMuted(senderId)) return;
-
-        VoicechatServerApi api = event.getVoicechat();
-        StaticSoundPacket packet = null;
-        for (UUID peerId : peers) {
-            VoicechatConnection peer = api.getConnectionOf(peerId);
-            if (peer == null || !peer.isConnected() || peer.isDisabled()) continue;
-            if (hearEachOtherAnyway(api, sender, peer)) continue;
-            if (packet == null) packet = event.getPacket().staticSoundPacketBuilder().build();
-            api.sendStaticSoundPacketTo(peer, packet);
-        }
-    }
-
-    private static boolean hearEachOtherAnyway(VoicechatServerApi api, VoicechatConnection a, VoicechatConnection b) {
-        Group ga = a.getGroup();
-        Group gb = b.getGroup();
-        if (ga != null && gb != null && Objects.equals(ga.getId(), gb.getId())) return true;
-        if (ga != null) return false; // in einer Gruppe hoert man Leute in der Naehe nicht immer
-        if (a.getPlayer().getPlayer() instanceof Entity ea && b.getPlayer().getPlayer() instanceof Entity eb) {
-            double range = api.getVoiceChatDistance();
-            return ea.level() == eb.level() && ea.distanceToSqr(eb) < range * range * 0.8;
-        }
-        return false;
+        if (sender != null) Speakerphone.forward(event.getVoicechat(), sender, event.getPacket());
     }
 }

@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "blockphone:item/tripod",
+    "model": {
+      "type": "blockphone:tripod"
+    }
+  }
+}

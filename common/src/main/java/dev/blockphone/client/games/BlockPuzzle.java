@@ -407,6 +407,7 @@ final class BlockPuzzle extends Game {
         return out;
     }
 
+    // @dev
     // ------------------------------------------------------------ fuer den Testlauf
 
     /** Reihe 7 fast voll machen und eine lange Form in den Vorrat legen. */
@@ -440,4 +441,5 @@ final class BlockPuzzle extends Game {
         tray[2] = null;
         checkMoves();
     }
+    // @end-dev
 }

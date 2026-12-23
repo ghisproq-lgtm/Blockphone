@@ -1,9 +1,7 @@
 package dev.blockphone.client.games;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import dev.blockphone.JsonFiles;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import dev.blockphone.net.GamesPayloads;
 import dev.blockphone.net.GamesPayloads.Board;
@@ -12,7 +10,6 @@ import dev.blockphone.net.PacketDistributor;
 import org.slf4j.Logger;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -26,7 +23,6 @@ import java.util.UUID;
  */
 public final class GameScores {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private GameScores() {}
 
@@ -43,9 +39,9 @@ public final class GameScores {
         if (local == null) {
             local = new JsonObject();
             Path f = file();
-            if (Files.isRegularFile(f)) {
+            if (!Files.notExists(f)) {
                 try {
-                    local = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject();
+                    local = JsonFiles.read(f, JsonObject.class);
                 } catch (IOException | RuntimeException e) {
                     LOGGER.warn("Blockphone: could not read game records", e);
                 }
@@ -122,8 +118,7 @@ public final class GameScores {
     private static void save() {
         try {
             Path f = file();
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, GSON.toJson(local()), StandardCharsets.UTF_8);
+            JsonFiles.write(f, local());
         } catch (IOException e) {
             LOGGER.warn("Blockphone: could not save game records", e);
         }

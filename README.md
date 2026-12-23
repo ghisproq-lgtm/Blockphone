@@ -1,6 +1,6 @@
 # Blockphone
 
-A smartphone for Minecraft **1.21.1** (NeoForge or Fabric): live video calls, messages, camera, map, location sharing, photo feed and games. Other mods can add their own apps.
+A smartphone for Minecraft **1.21.1, 26.4 and 26.4.1** on NeoForge and Fabric. Make video calls, send messages, take photos, share your location and play games. Other mods can add their own apps.
 
 <p align="center">
   <img src="docs/images/call_in_hand.png" alt="A video call on the phone in your hand" width="400">
@@ -44,8 +44,11 @@ Also: a tripod for the phone, do not disturb, blocking players.
 | **Y** | answer a call (with Xaero's Minimap: **J**) |
 | **N** | decline or hang up |
 | **C** | switch camera |
+| **Left Alt** (hold + mouse) | aim camera in photo mode and video calls |
 
 ## Settings
+
+Fabric uses `config/blockphone.properties` for all worlds. Restart after editing it. The table lists the NeoForge files.
 
 | File | Value | Meaning |
 | --- | --- | --- |
@@ -60,7 +63,7 @@ Also: a tripod for the phone, do not disturb, blocking players.
 
 You can check it yourself:
 
-- **The full source code is here.** Releases are built by GitHub from this code and come with a SHA-256 checksum.
+- **The full source code is here.** You can build the mod from it yourself. The 0.5.1 files on Modrinth were built on the developer's PC from the same source. Your own build has the same content, but its checksum can differ because Windows and Linux use different line endings in text files.
 - **The camera only films the Minecraft world.** The mod never uses your webcam.
 - **The mod does not access your microphone.** Voice comes from Simple Voice Chat, if you installed it.
 - **No connections of its own.** Everything goes through the Minecraft server you are playing on. The game itself loads the skins of offline players from Mojang.
@@ -75,12 +78,22 @@ Show the checksum of your file on Windows:
 Get-FileHash blockphone-<version>.jar
 ```
 
+SHA-256 of the 0.5.1 files on Modrinth:
+
+| File | SHA-256 |
+| --- | --- |
+| `blockphone-0.5.1.jar` | `ba5b70b26ec37d2589f76b478cfad6c4f76a5b5968e2d23e362531748909386f` |
+| `blockphone-fabric-0.5.1.jar` | `59dff0faa58bc5909ddf8fa5dcb9fa3be47851ae2d5a3f06e2ecdc687191e207` |
+| `blockphone-fabric-26.4-0.5.1.jar` | `e1ce82e9e39c6b4cd3d1729c892bc2905bf64d7ea91aa69b10772b1c28b5572c` |
+| `blockphone-fabric-26.4.1-0.5.1.jar` | `5b50ac6ad4470db883d45bdd49f806115f02622c835a47575ac20b037f3b8aa6` |
+| `blockphone-neoforge-26.4.1-0.5.1.jar` | `810d2e57c66a2f68add97644b426b2a99ff4fe3d6609feec3c890bb134e04acf` |
+
 ## For developers
 
 - Make your own app: [ADDONS.md](ADDONS.md) and [addon-template](addon-template)
 - How it works inside: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) (German)
-- Gradle uses JDK 25 and targets Java 21 for Minecraft 1.21.1. Build NeoForge using `gradlew --configure-on-demand :neoforge:1.21.1:build`. The JAR is in `build/libs/`.
-- Build for Fabric using `gradlew --configure-on-demand :fabric:1.21.1:build`. The JAR is in `fabric/build/libs/`.
+- Gradle uses JDK 25. Minecraft 1.21.1 requires Java 21 and 26.4.1 requires Java 25.
+- Build the five release files with `gradlew --configure-on-demand -PblockphoneRelease :neoforge:1.21.1:build :neoforge:26.4.1:build :fabric:1.21.1:build :fabric:26.4:build :fabric:26.4.1:build`.
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## License

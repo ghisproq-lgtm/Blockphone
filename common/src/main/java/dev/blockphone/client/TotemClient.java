@@ -18,6 +18,8 @@ public final class TotemClient {
     }
 
     public static void onClientTick() {
-        if (TotemTest.ENABLED) TotemTest.tick(Minecraft.getInstance());
+        // @dev
+        if (DevHarness.AVAILABLE && TotemTest.ENABLED) TotemTest.tick(Minecraft.getInstance());
+        // @end-dev
     }
 }

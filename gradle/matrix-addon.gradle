@@ -1,0 +1,28 @@
+// Separates, lokales Test-Addon; niemals Quelle oder Inhalt eines Blockphone-Release-JARs.
+def fixtureRoot = rootProject.file("matrix-addon/${project.parent.name}")
+def mainCompiler = tasks.named('compileJava', JavaCompile)
+def addonCompile = tasks.register('compileMatrixAddon', JavaCompile) {
+    dependsOn mainCompiler
+    source fileTree(new File(fixtureRoot, 'java'))
+    destinationDirectory = layout.buildDirectory.dir('matrix-addon/classes')
+    javaCompiler = mainCompiler.flatMap { it.javaCompiler }
+    classpath = sourceSets.main.output + mainCompiler.get().classpath
+}
+def addonJar = tasks.register('matrixAddonJar', Jar) {
+    dependsOn addonCompile
+    archiveFileName = 'blockphone-matrix-addon.jar'
+    destinationDirectory = layout.buildDirectory.dir('matrix-addon')
+    from(addonCompile.flatMap { it.destinationDirectory })
+    from(new File(fixtureRoot, 'resources'))
+}
+def matrixDir = blockphoneMatrixGameDir
+if (matrixDir != null && providers.gradleProperty('blockphoneMatrixRole').getOrElse('baseline') == 'baseline') {
+    def stageAddon = tasks.register('stageMatrixAddon', Copy) {
+        dependsOn addonJar
+        from(addonJar.flatMap { it.archiveFile })
+        into(new File(matrixDir, 'mods'))
+    }
+    tasks.configureEach {
+        if (name == 'runClient') dependsOn stageAddon
+    }
+}

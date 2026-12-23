@@ -34,9 +34,21 @@ final class LockScreen {
 
         String time = GameClock.hhmm();
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(cx, y0 + CLOCK_Y);
+*///?} else {
         g.pose().translate(cx, y0 + CLOCK_Y, 0);
+//?}
+//? if >=26.4 {
+/*        g.pose().scale(CLOCK_SCALE, CLOCK_SCALE);
+*///?} else {
         g.pose().scale(CLOCK_SCALE, CLOCK_SCALE, 1f);
+//?}
+//? if >=26.4 {
+/*        g.pose().translate(-font.width(time) / 2f, 0);
+*///?} else {
         g.pose().translate(-font.width(time) / 2f, 0, 0);
+//?}
         g.drawString(font, time, 0, 0, WHITE, false);
         g.pose().popPose();
         centered(g, font, GameClock.dayLabel(GameClock.now()), cx, y0 + DATE_Y, 0xE6FFFFFF);

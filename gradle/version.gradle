@@ -1,0 +1,2 @@
+// Release-Jars (-PblockphoneRelease) heissen 0.5.1, alle anderen 0.5.1-build.26.
+version = providers.gradleProperty('blockphoneRelease').isPresent() ? mod_version : "${mod_version}-build.${build_number}"

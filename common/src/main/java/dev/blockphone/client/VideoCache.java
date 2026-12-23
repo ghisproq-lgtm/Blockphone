@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.blockphone.Blockphone;
 import dev.blockphone.net.Payloads.VideoDown;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.imageio.ImageIO;
@@ -23,6 +22,8 @@ public final class VideoCache {
     private VideoCache() {}
 
     private static final long STALE_MS = 3000;
+    /** Groesstes Bild, das entpackt wird. Die hoechste Qualitaet (360 x 720) braucht ein Viertel davon. */
+    private static final long MAX_PIXELS = 1_000_000L;
 
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Blockphone video decoder");
@@ -31,7 +32,7 @@ public final class VideoCache {
     });
 
     private static final class Video {
-        DynamicTexture texture;
+        PhoneImageTexture texture;
         ResourceLocation id;
         int width, height;
         long lastFrame;
@@ -49,42 +50,57 @@ public final class VideoCache {
         DECODER.execute(() -> {
             NativeImage img = null;
             try {
-                BufferedImage bi = ImageIO.read(new ByteArrayInputStream(jpeg));
+                BufferedImage bi = read(jpeg);
                 if (bi != null) {
                     img = new NativeImage(bi.getWidth(), bi.getHeight(), false);
                     for (int y = 0; y < bi.getHeight(); y++) {
                         for (int x = 0; x < bi.getWidth(); x++) {
                             int rgb = bi.getRGB(x, y);
                             int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-                            img.setPixelRGBA(x, y, 0xFF000000 | (b << 16) | (g << 8) | r); // ABGR
+                            PhoneImageTexture.putAbgr(img, x, y, 0xFF000000 | (b << 16) | (g << 8) | r); // ABGR
                         }
                     }
                 }
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) { // kaputtes Bild: auslassen, das naechste wieder versuchen
                 if (img != null) img.close();
                 img = null;
             }
             NativeImage done = img;
             Minecraft.getInstance().execute(() -> {
                 v.decoding.set(false);
-                if (done != null) upload(frame.sender(), v, done);
+                if (done != null) {
+                    if (VIDEOS.get(frame.sender()) == v) upload(frame.sender(), v, done);
+                    else done.close();
+                }
             });
         });
     }
 
+    /** Prueft erst die Groesse im Dateikopf: ein winziges JPEG kann sonst ein riesiges Bild ankuendigen. */
+    static BufferedImage read(byte[] jpeg) throws java.io.IOException {
+        try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(jpeg))) {
+            var readers = ImageIO.getImageReaders(in);
+            if (!readers.hasNext()) return null;
+            var reader = readers.next();
+            try {
+                reader.setInput(in, true, true);
+                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) return null;
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
     private static void upload(UUID sender, Video v, NativeImage img) {
-        Minecraft mc = Minecraft.getInstance();
         if (v.texture == null || v.width != img.getWidth() || v.height != img.getHeight()) {
-            if (v.texture != null) mc.getTextureManager().release(v.id);
             v.id = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID,
                     "video/" + sender.toString().toLowerCase(Locale.ROOT));
-            v.texture = new DynamicTexture(img);
+            v.texture = PhoneImageTexture.register(v.id, img);
             v.width = img.getWidth();
             v.height = img.getHeight();
-            mc.getTextureManager().register(v.id, v.texture);
         } else {
-            v.texture.setPixels(img);
-            v.texture.upload();
+            v.texture.replacePixels(img);
         }
         v.lastFrame = System.currentTimeMillis();
     }
@@ -104,9 +120,8 @@ public final class VideoCache {
     }
 
     public static void clear() {
-        Minecraft mc = Minecraft.getInstance();
         for (Video v : VIDEOS.values()) {
-            if (v.texture != null) mc.getTextureManager().release(v.id);
+            if (v.texture != null) PhoneImageTexture.release(v.id);
         }
         VIDEOS.clear();
     }

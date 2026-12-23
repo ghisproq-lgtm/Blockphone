@@ -1,10 +1,8 @@
 package dev.blockphone.client;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
+import dev.blockphone.JsonFiles;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,9 +10,6 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -43,7 +38,6 @@ public final class PhoneSettings {
     private PhoneSettings() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /** Eine Unterseite der Einstellungen (z. B. "Blockierte Kontakte"). Koordinaten in Handy-Pixeln. */
     public abstract static class Page {
@@ -118,10 +112,9 @@ public final class PhoneSettings {
         if (values != null) return values;
         values = new JsonObject();
         Path f = file();
-        if (Files.exists(f)) {
-            try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
-                JsonElement el = JsonParser.parseReader(r);
-                if (el.isJsonObject()) values = el.getAsJsonObject();
+        if (!Files.notExists(f)) {
+            try {
+                values = JsonFiles.read(f, JsonObject.class);
             } catch (Exception e) {
                 LOG.warn("Blockphone: could not load settings ({})", f, e);
             }
@@ -174,10 +167,7 @@ public final class PhoneSettings {
     private static void save() {
         Path f = file();
         try {
-            Files.createDirectories(f.getParent());
-            try (Writer w = Files.newBufferedWriter(f, StandardCharsets.UTF_8)) {
-                GSON.toJson(values(), w);
-            }
+            JsonFiles.write(f, values());
         } catch (Exception e) {
             LOG.warn("Blockphone: could not save settings ({})", f, e);
         }

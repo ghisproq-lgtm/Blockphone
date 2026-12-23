@@ -74,6 +74,7 @@ final class XaeroAccess {
         }
     }
 
+    // @dev
     /** Nur fuer den Test: einen echten Xaero-Wegpunkt ins aktuelle Set legen. */
     static void debugAddXaeroWaypoint(String name, int x, int y, int z) {
         MinimapSession s = session();
@@ -83,6 +84,7 @@ final class XaeroAccess {
         for (Waypoint w : world.getCurrentWaypointSet().getWaypoints()) if (name.equals(w.getName())) return;
         world.getCurrentWaypointSet().add(new Waypoint(x, y, z, name, name.substring(0, 1), WaypointColor.AQUA));
     }
+    // @end-dev
 
     static void clearMarkers() {
         MinimapSession s = session();

@@ -10,18 +10,28 @@ public final class PacketDistributor {
     }
 
     public static boolean canSendToServer(CustomPacketPayload.Type<?> type) {
-        return net.minecraft.client.Minecraft.getInstance().getConnection().hasChannel(type);
+        var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+        return connection != null && connection.hasChannel(type);
     }
 
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload message) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, message);
+        if (canSend(player, message.type()))
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, message);
     }
 
     public static void sendToPlayersTrackingEntity(Entity entity, CustomPacketPayload message) {
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(entity, message);
+        if (entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            for (ServerPlayer watcher : level.getChunkSource().chunkMap.getPlayersWatching(entity))
+                sendToPlayer(watcher, message);
+        }
     }
 
     public static void sendToServer(CustomPacketPayload message) {
+        if (!canSendToServer(message.type())) return;
+//? if >=26.4 {
+/*        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(message);
+*///?} else {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(message);
+//?}
     }
 }

@@ -130,6 +130,25 @@ public final class PhoneUi {
     private static final class Quads {
         private final GuiGraphics g;
         private final int color;
+//? if >=26.4 {
+/*        Quads(GuiGraphics g, int color) {
+            this.g = g;
+            this.color = color;
+        }
+
+        void add(float x0, float y0, float x1, float y1) {
+            if (x1 <= x0 || y1 <= y0) return;
+            g.pose().pushMatrix();
+            g.pose().translate(x0, y0);
+            g.pose().scale(x1 - x0, y1 - y0);
+            g.fill(0, 0, 1, 1, color);
+            g.pose().popMatrix();
+        }
+
+        void done() {
+            g.nextStratum();
+        }
+*///?} else {
         private final org.joml.Matrix4f m;
         private final com.mojang.blaze3d.vertex.VertexConsumer vc;
 
@@ -151,6 +170,7 @@ public final class PhoneUi {
         void done() {
             g.flush(); // gleich zeichnen, damit die Reihenfolge mit anderen Bildern stimmt
         }
+//?}
     }
 
     /**

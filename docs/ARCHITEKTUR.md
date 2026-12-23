@@ -117,7 +117,7 @@ HangUp          ─────────►  CallStateMsg ENDED ────�
 - Foto: auf 540 × 960 verkleinert, als JPEG in `PhotoChunk`-Teilen hoch (höchstens 600.000 Byte), als Ganzes hinunter.
 - Empfänger offline: Der Server hält bis zu 50 Nachrichten (davon 5 Fotos) **im Arbeitsspeicher**. Nach einem Neustart des Servers sind sie weg.
 - Den Verlauf speichert nur der Client.
-- Bremse gegen Spam: 250 ms zwischen Nachrichten, 2 s zwischen Fotos.
+- Bremse gegen Spam: Der Client schickt höchstens alle 400 ms eine Nachricht und alle 3 s ein Foto, der Rest wartet in der Schlange. Der Server erlaubt im Schnitt 250 ms und 2 s, mit kleinem Puffer für Netzwerk-Ruckler.
 
 ## 6. Radar und Locator Bar
 
@@ -150,7 +150,7 @@ Alles steht in `net/`. `ModNetwork.register` meldet die Pakete an; große Funkti
 
 Regeln:
 
-1. Ändert sich der Aufbau eines Pakets, die Nummer in `ModNetwork` (`registrar("8")`) erhöhen und im [CHANGELOG](../CHANGELOG.md) eintragen.
+1. Ändert sich der Aufbau eines Pakets, die Nummer in `ModNetwork` (`VERSION = "11"`) erhöhen und im [CHANGELOG](../CHANGELOG.md) eintragen.
 2. Die Kanäle sind optional. Vor dem Senden an einen Spieler `player.connection.hasChannel(TYPE)` prüfen, sonst fliegt jemand ohne die Mod raus.
 3. Längen beim Lesen begrenzen. Nie einer Zahl vom Client vertrauen.
 4. Client-Klassen im Paket-Code nur **in Lambdas** nennen, sonst stürzt der Server beim Laden ab.
@@ -165,7 +165,7 @@ Regeln:
 | `config/blockphone/games.json` | eigene Rekorde | `GameScores` |
 | `config/blockphone/apps/<modid>/…` | Daten von Add-ons | `PhoneStorageImpl` |
 | `screenshots/handy/` | Fotos | `Photos`, `CameraMode` |
-| Server: `config/blockphone/blocked.json` | wer wen blockiert | `PrivacyManager` |
+| Server: `<Welt>/blockphone/blocked.json` | wer wen blockiert | `PrivacyManager` |
 | Welt: `data/blockphone_radar.dat` | geteilte Standorte | `RadarManager` |
 | Welt: `data/blockphone_games.dat` | Bestenlisten | `GamesManager` |
 | Welt: `data/blockphone_tripods.dat` | wessen Handy auf welchem Stativ steht | `TripodManager` |

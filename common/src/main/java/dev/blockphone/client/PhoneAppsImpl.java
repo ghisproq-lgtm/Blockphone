@@ -91,7 +91,11 @@ public final class PhoneAppsImpl {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             // Server-Apps duerfen einen Schluessel aus der Sprachdatei schicken, dann in der Sprache des Spielers
+//? if >=26.4 {
+/*            String text = rawText != null && net.minecraft.locale.Language.getInstance().has(rawText) ? I18n.get(rawText) : rawText;
+*///?} else {
             String text = rawText != null && I18n.exists(rawText) ? I18n.get(rawText) : rawText;
+//?}
             PhoneApp app = get(appId);
             String appName = app != null ? app.name().getString() : appId.getPath();
             int color = app != null ? app.color() : PhoneUi.GREY;

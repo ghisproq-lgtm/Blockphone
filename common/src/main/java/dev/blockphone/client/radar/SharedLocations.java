@@ -220,11 +220,11 @@ public final class SharedLocations {
         return Math.max(1000, Duration.between(t, t.toLocalDate().plusDays(1).atStartOfDay(t.getZone())).toMillis());
     }
 
-    /** Name der Dimension auf Deutsch. */
+    /** Name der Dimension in der Sprache des Clients. */
     public static String dimensionName(ResourceLocation dim) {
         return switch (dim.toString()) {
             case "minecraft:overworld" -> I18n.get("radar.blockphone.overworld");
-            case "minecraft:the_nether" -> "Nether";
+            case "minecraft:the_nether" -> I18n.get("radar.blockphone.nether");
             case "minecraft:the_end" -> I18n.get("radar.blockphone.end");
             default -> dim.getPath();
         };

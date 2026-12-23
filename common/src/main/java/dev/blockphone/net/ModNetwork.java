@@ -5,6 +5,7 @@ import dev.blockphone.server.call.CallManager;
 
 /** Meldet alle Nachrichten an. Client-Handler werden nur ueber Lambdas erreicht (sicher auf dem Server). */
 public final class ModNetwork {
+    public static final String VERSION = "11";
     private ModNetwork() {}
 
     public static void register(PayloadRegistrar r) {
@@ -19,6 +20,7 @@ public final class ModNetwork {
                 (p, ctx) -> CallManager.onNotes(ctx, p));
         r.playToServer(CameraUse.TYPE, CameraUse.CODEC,
                 (p, ctx) -> CallManager.onCamera(ctx, p));
+        r.playToServer(CallSpeaker.TYPE, CallSpeaker.CODEC, (p, ctx) -> CallManager.onSpeaker(ctx, p));
         r.playToServer(CallMedia.TYPE, CallMedia.CODEC,
                 (p, ctx) -> CallManager.onMedia(ctx, p));
         r.playToClient(CallEvent.TYPE, CallEvent.CODEC,
@@ -45,6 +47,9 @@ public final class ModNetwork {
                 (p, ctx) -> dev.blockphone.client.ClientCall.onDisplay(p));
         r.playToClient(AppNotify.TYPE, AppNotify.CODEC,
                 (p, ctx) -> dev.blockphone.api.client.PhoneApps.notify(p.app(), p.title(), p.text()));
+
+        r.playToClient(ServerFeatureFlags.TYPE, ServerFeatureFlags.CODEC,
+                (p, ctx) -> dev.blockphone.client.ServerFeatures.update(p));
 
         PrivacyPayloads.register(r); // Nicht stoeren, Blockieren (optionale Kanaele, gleiche Netzwerk-Version)
         RadarPayloads.register(r); // Radar-App (Standort teilen)

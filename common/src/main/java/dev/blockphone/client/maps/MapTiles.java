@@ -1,5 +1,6 @@
 package dev.blockphone.client.maps;
 
+import dev.blockphone.client.PhoneImageTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.blockphone.Blockphone;
@@ -7,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +50,7 @@ public final class MapTiles {
         final int rx, rz;
         final ResourceLocation id;
         final NativeImage image;
-        final DynamicTexture texture;
+        final PhoneImageTexture texture;
         final long[] chunkTime = new long[CHUNKS * CHUNKS]; // 0 = noch nie berechnet
         final short[] heights = new short[REGION * REGION];
         boolean dirty;
@@ -61,11 +61,10 @@ public final class MapTiles {
             this.rx = rx;
             this.rz = rz;
             this.image = new NativeImage(NativeImage.Format.RGBA, REGION, REGION, true);
-            this.texture = new DynamicTexture(image);
             String d = dim.location().toString().replaceAll("[^a-z0-9_.-]", "_");
             this.id = ResourceLocation.fromNamespaceAndPath(Blockphone.MOD_ID,
                     ("map/" + d + "/" + rx + "_" + rz).toLowerCase(Locale.ROOT).replace('-', 'm'));
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            this.texture = PhoneImageTexture.register(id, image);
             java.util.Arrays.fill(heights, Short.MIN_VALUE);
         }
     }
@@ -191,8 +190,12 @@ public final class MapTiles {
                     double d = (h - hn) * 4.0 / 5.0 + (odd - 0.5) * 0.4;
                     b = d > 0.6 ? MapColor.Brightness.HIGH : d < -0.6 ? MapColor.Brightness.LOW : MapColor.Brightness.NORMAL;
                 }
+//? if >=26.4 {
+/*                int abgr = color < 0 ? VOID_COLOR : net.minecraft.util.ARGB.toABGR(MapColor.byId(color).calculateARGBColor(b));
+*///?} else {
                 int abgr = color < 0 ? VOID_COLOR : MapColor.byId(color).calculateRGBColor(b);
-                r.image.setPixelRGBA(px0 + lx, pz0 + lz, abgr);
+//?}
+                PhoneImageTexture.putAbgr(r.image, px0 + lx, pz0 + lz, abgr);
                 r.heights[(pz0 + lz) * REGION + px0 + lx] = (short) Mth.clamp(h, Short.MIN_VALUE + 1, Short.MAX_VALUE);
             }
         }
@@ -250,12 +253,24 @@ public final class MapTiles {
         long now = System.currentTimeMillis();
 
         g.flush();
+//? if <26.4 {
         RenderSystem.enableBlend();
+//?}
+//? if <26.4 {
         RenderSystem.defaultBlendFunc();
+//?}
         g.pose().pushPose();
         // ein gemeinsamer Ursprung, damit zwischen den Kacheln keine Fugen entstehen
+//? if >=26.4 {
+/*        g.pose().translate(scx - (float) ((centerX - baseX) * zoom), scy - (float) ((centerZ - baseZ) * zoom));
+*///?} else {
         g.pose().translate(scx - (float) ((centerX - baseX) * zoom), scy - (float) ((centerZ - baseZ) * zoom), 0);
+//?}
+//? if >=26.4 {
+/*        g.pose().scale(zoom, zoom);
+*///?} else {
         g.pose().scale(zoom, zoom, 1f);
+//?}
         for (int rz = rz0; rz <= rz1; rz++) {
             for (int rx = rx0; rx <= rx1; rx++) {
                 Region r = regs.get(key(rx, rz));
@@ -265,11 +280,13 @@ public final class MapTiles {
                     r.dirty = false;
                 }
                 r.lastUsed = now;
-                g.blit(r.id, rx * REGION - baseX, rz * REGION - baseZ, 0f, 0f, REGION, REGION, REGION, REGION);
+                dev.blockphone.client.PhoneTextures.blit(g, r.id, rx * REGION - baseX, rz * REGION - baseZ, 0f, 0f, REGION, REGION, REGION, REGION);
             }
         }
         g.pose().popPose();
+//? if <26.4 {
         RenderSystem.disableBlend();
+//?}
     }
 
     /** Hoehe des obersten Blocks an dieser Stelle, wenn schon berechnet, sonst {@link #UNKNOWN_HEIGHT}. */
@@ -299,7 +316,7 @@ public final class MapTiles {
     }
 
     private static void release(Region r) {
-        Minecraft.getInstance().getTextureManager().release(r.id); // schliesst auch das Bild
+        PhoneImageTexture.release(r.id); // schliesst auch das Bild
     }
 
     /** Beim Verlassen der Welt / des Servers. */

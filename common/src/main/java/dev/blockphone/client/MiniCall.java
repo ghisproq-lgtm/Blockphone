@@ -28,10 +28,14 @@ final class MiniCall {
         var peer = view.main();
         var tex = peer == null || peer.cameraOff() ? null : PhoneItemRenderer.peerVideo(peer);
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.nextStratum();
+*///?} else {
         g.pose().translate(0, 0, 350);
+//?}
         g.fill(x, y, x + W, y + H, 0xFF16181C);
         if (tex != null) {
-            g.blit(tex.id(), x + 1, y + 1, W - 2, H - 2, 0f, tex.flipped() ? 1f : 0f, 1, tex.flipped() ? -1 : 1, 1, 1);
+            dev.blockphone.client.PhoneTextures.blit(g, tex.id(), x + 1, y + 1, W - 2, H - 2, 0f, tex.flipped() ? 1f : 0f, 1, tex.flipped() ? -1 : 1, 1, 1);
         }
         g.fill(x, y + H - 24, x + W, y + H, 0xDF16181C);
         g.drawString(font, PhoneUi.fit(ClientCall.title(), W - 6), x + 3, y + H - 21, 0xFFFFFFFF, false);

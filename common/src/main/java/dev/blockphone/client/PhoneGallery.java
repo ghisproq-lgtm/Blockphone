@@ -183,7 +183,11 @@ final class PhoneGallery {
         String folder = I18n.get("screen.blockphone.open_folder");
         if (inside(mouseX, mouseY, screen.sx1() - 8 - font.width(folder), screen.sy0() + 14, font.width(folder) + 8, 14)) {
             Photos.dir().mkdirs();
+//? if >=26.4 {
+/*            com.mojang.blaze3d.Blaze3D.openPath(Photos.dir().toPath());
+*///?} else {
             net.minecraft.Util.getPlatform().openFile(Photos.dir());
+//?}
             return true;
         }
         java.io.File hit = galleryHit(mouseX, mouseY);

@@ -45,6 +45,28 @@ public final class MyAddonClient {
 }
 ```
 
+**Fabric registration** (instead of the NeoForge event above): add a client entry in `fabric.mod.json`.
+
+```json
+{ "entrypoints": { "blockphone:register_apps": ["example.PhoneAppsClient"] } }
+```
+
+```java
+package example;
+
+import dev.blockphone.api.client.PhoneAppEntrypoint;
+import dev.blockphone.api.client.RegisterPhoneAppsEvent;
+
+public final class PhoneAppsClient implements PhoneAppEntrypoint {
+    @Override
+    public void registerApps(RegisterPhoneAppsEvent event) {
+        // Register apps with event.register(...) as shown above.
+    }
+}
+```
+
+Blockphone invokes this callback on the client. The original `blockphone:apps` entrypoint still accepts `java.util.function.Consumer<RegisterPhoneAppsEvent>`. Use one entrypoint per registration, not both.
+
 **2. The page of the app:**
 
 ```java

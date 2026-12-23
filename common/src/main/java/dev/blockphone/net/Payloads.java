@@ -185,6 +185,16 @@ public final class Payloads {
         @Override public Type<CameraUse> type() { return TYPE; }
     }
 
+    /** Schaltet den lokalen Lautsprecher fuer genau diesen Anruf. */
+    public record CallSpeaker(int callId, boolean enabled) implements CustomPacketPayload {
+        public static final Type<CallSpeaker> TYPE = typeOf("call_speaker");
+        public static final StreamCodec<FriendlyByteBuf, CallSpeaker> CODEC = StreamCodec.of(
+                (buf, p) -> { buf.writeVarInt(p.callId); buf.writeBoolean(p.enabled); },
+                buf -> new CallSpeaker(buf.readVarInt(), buf.readBoolean()));
+
+        @Override public Type<CallSpeaker> type() { return TYPE; }
+    }
+
     /** Mikrofon im Anruf aus (muted) und Kamera aus (cameraOff), damit die anderen das sehen. */
     public record CallMedia(boolean muted, boolean cameraOff) implements CustomPacketPayload {
         public static final Type<CallMedia> TYPE = typeOf("call_media");

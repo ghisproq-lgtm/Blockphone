@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "blockphone:phone",
+  "pattern": [
+    " D ",
+    "IGI",
+    " R "
+  ],
+  "key": {
+    "D": "minecraft:yellow_dye",
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass_pane",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "blockphone:phone",
+    "count": 1,
+    "components": {
+      "blockphone:color": "yellow"
+    }
+  }
+}

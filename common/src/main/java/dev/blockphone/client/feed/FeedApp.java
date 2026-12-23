@@ -75,8 +75,10 @@ public final class FeedApp extends PhoneAppScreen {
 
     enum Page { FEED, VIEW, COMMENTS, PROFILE, PICK, NEW }
 
+    // @dev
     /** Fuer den Testlauf: die zuletzt geoeffnete App. */
     static FeedApp open;
+    // @end-dev
 
     private Page page = Page.FEED;
     /** Wohin VIEW und COMMENTS zurueckgehen. */
@@ -125,7 +127,9 @@ public final class FeedApp extends PhoneAppScreen {
 
     @Override
     protected void init() {
+        // @dev
         open = this;
+        // @end-dev
         FeedClient.refresh();
         build();
     }
@@ -655,6 +659,7 @@ public final class FeedApp extends PhoneAppScreen {
         hit(x + 4, bottom() - 20, width - 8, 17, this::publish);
     }
 
+    // @dev
     // ------------------------------------------------------------ fuer den Testlauf
 
     Page debugPage() { return page; }
@@ -678,4 +683,5 @@ public final class FeedApp extends PhoneAppScreen {
         Hit h = hits.get(i < 0 ? hits.size() + i : i);
         mouseClicked(h.x + h.w / 2.0, h.y + h.h / 2.0, 0);
     }
+    // @end-dev
 }

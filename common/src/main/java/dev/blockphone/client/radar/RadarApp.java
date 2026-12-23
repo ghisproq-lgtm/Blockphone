@@ -405,7 +405,7 @@ public class RadarApp extends PhoneAppScreen {
             show(Page.LIST);
         }));
         by -= 17;
-        if (SharedLocations.hasMap() && f.location() != null && !f.hidden()) {
+        if (SharedLocations.hasMap() && f.location() != null && !f.hidden() && SharedLocations.distance(f.location()) >= 0) {
             Location loc = f.location();
             list.add(new DetailButton(x + 6, by, width - 12, I18n.get("radar.blockphone.show_on_map"), PhoneUi.BLUE,
                     () -> SharedLocations.showOnMap(loc)));
@@ -543,8 +543,13 @@ public class RadarApp extends PhoneAppScreen {
     /** Pfeil um (cx, cy), size = halbe Laenge, angle in Grad (0 = nach oben = geradeaus). */
     static void arrow(GuiGraphics g, int cx, int cy, int size, float angle, int color) {
         g.pose().pushPose();
+//? if >=26.4 {
+/*        g.pose().translate(cx, cy);
+        g.pose().rotate((float) Math.toRadians(angle));
+*///?} else {
         g.pose().translate(cx, cy, 0);
         g.pose().mulPose(Axis.ZP.rotationDegrees(angle));
+//?}
         // Spitze: Dreieck aus Zeilen
         int headLen = Math.max(3, size * 6 / 10);
         int headHalf = Math.max(2, size * 6 / 10);

@@ -82,8 +82,10 @@ abstract class Game {
     }
 
     void start() {
-        if (GamesTest.ENABLED) org.slf4j.LoggerFactory.getLogger("GamesTest").info("SPIELETEST Start {}", kind,
+        // @dev
+        if (dev.blockphone.client.DevHarness.AVAILABLE && GamesTest.ENABLED) org.slf4j.LoggerFactory.getLogger("GamesTest").info("SPIELETEST Start {}", kind,
                 new Throwable("wer startet"));
+        // @end-dev
         reset();
         score = 0;
         ticks = 0;

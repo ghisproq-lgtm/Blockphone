@@ -43,6 +43,11 @@ public final class PhoneColor {
     /** Farbe zum Einfaerben (ARGB, voll deckend) oder -1 (weiss = unveraendert). */
     public static int tint(ItemStack stack) {
         DyeColor c = get(stack);
+//? if >=26.4 {
+/*        return c == null ? -1 : 0xFF000000 | net.minecraft.world.item.component.DyedItemColor.applyDyes(
+                (net.minecraft.world.item.component.DyedItemColor) null, java.util.List.of(c)).rgb();
+*///?} else {
         return c == null ? -1 : 0xFF000000 | c.getTextureDiffuseColor();
+//?}
     }
 }

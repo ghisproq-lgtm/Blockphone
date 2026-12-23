@@ -11,6 +11,8 @@ public final class GamesEvents {
     }
 
     public static void onClientTick() {
-        if (GamesTest.ENABLED) GamesTest.tick(Minecraft.getInstance());
+        // @dev
+        if (dev.blockphone.client.DevHarness.AVAILABLE && GamesTest.ENABLED) GamesTest.tick(Minecraft.getInstance());
+        // @end-dev
     }
 }

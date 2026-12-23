@@ -247,6 +247,7 @@ final class SnakeGame extends Game {
         GameGfx.small(g, I18n.get("games.blockphone.snake.help1") + "   Esc: Pause", bx, by + bh + 5, 0xFF8E8E99, false);
     }
 
+    // @dev
     // ------------------------------------------------------------ fuer den Testlauf
 
     /** Apfel zwei Felder vor den Kopf legen. */
@@ -262,4 +263,5 @@ final class SnakeGame extends Game {
         apples += extra / 2;
         score += extra * 5;
     }
+    // @end-dev
 }

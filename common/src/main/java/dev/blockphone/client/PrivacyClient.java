@@ -64,8 +64,12 @@ public final class PrivacyClient {
                     Component.translatable("settings.blockphone.block_unavailable"), Component.empty());
             return false;
         }
-        if (block) BLOCKED.put(id, name);
-        else BLOCKED.remove(id);
+        if (block && !isBlocked(id) && BLOCKED.size() >= dev.blockphone.net.PrivacyPayloads.MAX_BLOCKED) {
+            SystemToast.addOrUpdate(Minecraft.getInstance().getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+                    Component.translatable("settings.blockphone.block_full"), Component.empty());
+            return false;
+        }
+        // Nur die vom Server bestaetigte Liste anzeigen.
         send(new SetBlocked(id, name, block));
         return true;
     }

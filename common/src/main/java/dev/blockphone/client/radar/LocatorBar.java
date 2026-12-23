@@ -139,9 +139,17 @@ public final class LocatorBar {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
         int x = g.guiWidth() / 2 - BAR_W / 2, y = g.guiHeight() - 29;
+//? if <26.4 {
         RenderSystem.enableBlend();
+//?}
+//? if >=26.4 {
+/*        g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, BACKGROUND, x, y, BAR_W, BAR_H);
+*///?} else {
         g.blitSprite(BACKGROUND, x, y, BAR_W, BAR_H);
+//?}
+//? if <26.4 {
         RenderSystem.disableBlend();
+//?}
 
         Camera cam = mc.gameRenderer.getMainCamera();
         float partial = delta.getGameTimeDeltaPartialTick(true);

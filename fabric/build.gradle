@@ -3,7 +3,7 @@ plugins {
 }
 
 group = mod_group_id
-version = mod_version
+apply from: rootProject.file('gradle/version.gradle')
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -12,6 +12,21 @@ base {
 }
 
 apply from: rootProject.file('gradle/shared-sources.gradle')
+
+if (blockphoneMatrixGameDir != null) {
+    loom.runs.named(blockphoneMatrixRole == 'server' ? 'server' : 'client') {
+        // Loom 1.14 resolves runDir as a path relative to the version project.
+        def from = project.projectDir.toPath().toAbsolutePath().normalize()
+        def to = blockphoneMatrixGameDir.toPath().toAbsolutePath().normalize()
+        if (from.root != to.root) throw new GradleException('Fabric 1.21.1 requires TEMP on the project drive')
+        runDir from.relativize(to).toString()
+        blockphoneMatrixProperties.each { key, value -> vmArg('-D' + key + '=' + value) }
+        if (blockphoneMatrixUser != null) {
+            programArg '--username'
+            programArg(blockphoneMatrixUser)
+        }
+    }
+}
 
 tasks.named('remapJar') {
     destinationDirectory = rootProject.layout.projectDirectory.dir('fabric/build/libs')
@@ -46,7 +61,7 @@ dependencies {
 }
 
 processResources {
-    def metadata = [version: project.version, minecraft: minecraft_version, loader: fabric_loader_version]
+    def metadata = [version: project.version, minecraft: minecraft_version, loader: fabric_loader_version, javaVersion: 21]
     inputs.properties metadata
     filesMatching('fabric.mod.json') {
         expand metadata

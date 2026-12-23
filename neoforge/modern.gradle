@@ -1,0 +1,84 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+
+group = mod_group_id
+apply from: rootProject.file('gradle/version.gradle')
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+sourceSets.main.java.srcDir(rootProject.file('neoforge/src/modern/java'))
+// Give Stonecutter a named input, but keep the harness compiled with main.
+sourceSets { devTest }
+sourceSets.main.java.source(sourceSets.devTest.java)
+tasks.named('compileDevTestJava') { enabled = false }
+
+apply from: rootProject.file('gradle/shared-sources.gradle')
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://chocolateminecraft.com/maven' } }
+        filter { includeGroup 'xaero.lib'; includeGroup 'xaero.minimap' }
+    }
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '4000'])
+}
+
+base.archivesName = mod_id + '-neoforge-' + project.name
+def neo = '26.4.1.0-beta'
+neoForge {
+    version = neo
+    accessTransformers.from(rootProject.file('neoforge/src/modern/resources/META-INF/accesstransformer.cfg'))
+    runs {
+        if (blockphoneMatrixRole == 'server') {
+            server {
+                server()
+                gameDirectory = blockphoneMatrixGameDir
+                programArgument '--nogui'
+                blockphoneMatrixProperties.each { key, value -> systemProperty key, value }
+            }
+        }
+        client {
+            client()
+            gameDirectory = blockphoneMatrixGameDir ?: rootProject.file('run-26.4.1-neoforge')
+            if (blockphoneMatrixGameDir != null && blockphoneMatrixRole != 'server') {
+                blockphoneMatrixProperties.each { key, value -> systemProperty key, value }
+                if (blockphoneMatrixUser != null) {
+                    programArguments.addAll '--username', blockphoneMatrixUser
+                }
+            }
+        }
+    }
+    mods {
+        blockphone { sourceSet(sourceSets.main) }
+    }
+}
+dependencies {
+    compileOnly 'xaero.lib:xaerolib-neoforge-26.4:1.9.1'
+    compileOnly 'xaero.minimap:xaerominimap-neoforge-26.4:26.6.7'
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:' + voicechat_api_version
+}
+processResources {
+    def modernResources = rootProject.file('neoforge/src/modern/resources')
+    from(modernResources)
+    filesMatching('META-INF/enumextensions.json') { entry ->
+        if (!entry.file.toPath().startsWith(modernResources.toPath())) {
+            entry.exclude()
+        }
+    }
+    def metadata = [minecraft_version: project.name, minecraft_version_range: '[' + project.name + ']',
+                    neo_version: neo, loader_version_range: '[1,)', mod_id: mod_id, mod_name: mod_name,
+                    mod_license: mod_license, mod_version: project.version]
+    inputs.properties metadata
+    from(rootProject.file('neoforge/src/main/templates')) {
+        expand metadata
+        filter { String line ->
+            line == 'config="blockphone.camera.mixins.json"'
+                ? line + '\n\n[[mixins]]\nconfig="blockphone.neoforge.modern.mixins.json"'
+                : line
+        }
+    }
+}
